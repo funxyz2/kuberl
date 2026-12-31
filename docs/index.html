@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KubeRL · Thử chính sách</title><link rel="stylesheet" href="style.css"></head>
+<body><header><nav><b><svg width="31" height="32" viewBox="0 0 32 32" fill="none" stroke="#55e7be" stroke-width="2.6" stroke-linejoin="round"><path d="M2 10 16 3 30 10 16 17Z M2 16 16 23 30 16 M2 22 16 29 30 22"/></svg>KubeRL</b>
+<button id="sim" class="active">Thử chính sách</button><button id="real">Kết quả k3d</button>
+<a href="https://github.com/funxyz2/kuberl">GitHub ↗</a></nav></header>
+<main><div class="top"><div><h1 id="title">Có nên bật tự động co giãn?</h1><p id="intro">Chọn dịch vụ và mục tiêu để so sánh các chính sách trên cùng một chuỗi tải.</p></div><button id="reset">↺ &nbsp; Đặt lại</button></div>
+<div class="layout"><aside>
+<section id="a"><h2><i>A</i> Chọn dịch vụ</h2>
+<label>Dịch vụ đích<select id="ms"><option value="60">Giỏ hàng · 60 ms</option><option value="40">Tìm kiếm · 40 ms</option><option value="70">Thanh toán · 70 ms</option></select></label>
+<label>Kiểu truy cập<select id="traffic"><option value="0">Tăng dần rồi hạ nhiệt</option><option value="1">Đột biến khi mở bán</option><option value="2">Hai lần tăng tải</option><option value="3">Phát lại tải k3d · 11 đợt</option></select></label>
+<label>Cách học<select id="transfer"><option value="1">Học tiếp từ dịch vụ mẫu</option><option value="0">Học từ đầu</option></select></label>
+<label>Số lượt học trên dịch vụ đích<select id="epochs"><option>20</option><option selected>60</option><option>200</option><option>500</option></select></label>
+<p id="source"></p></section>
+<section><h2 id="ctitle"><i>C</i> Đặt mục tiêu</h2>
+<label>Độ trễ p95 tối đa <output id="v"></output><input type="range" min="100" max="800" step="25" value="300" id="slo"></label>
+<label>Tỷ lệ đợt được phép chậm<select id="budget"><option>0%</option><option selected>5%</option><option>10%</option><option>20%</option></select></label>
+<div id="advanced"><label>Đối chứng với mức phạt cố định<select id="fixed"><option value=".5">λ = 0,5</option><option value="1" selected>λ = 1</option><option value="5">λ = 5</option></select></label>
+<p id="lambda"></p></div></section>
+<section id="note" hidden><h2>Dữ liệu thực đo</h2><p>K3d · 11 đợt mỗi lượt, 4 giây phát tải mỗi đợt. Hai lượt chạy tuần tự với dịch vụ mẫu 50 ms. Đổi ngưỡng chỉ để xem lại log, không huấn luyện lại.</p><a href="https://github.com/funxyz2/kuberl/blob/main/results/0.2.0-sequential.txt">Xem log gốc ↗</a></section>
+</aside>
+<article><section><div class="row"><h2><i id="d">D</i><span id="head">Đánh giá trước khi bật</span></h2><small id="badge">MÔ PHỎNG</small></div>
+<div id="verdict" aria-live="polite"></div><div id="cards"></div>
+<div class="row"><strong>Diễn biến theo tải</strong><select id="filter" aria-label="Lọc theo mức tải"></select></div>
+<div id="legend"></div><div id="plots"></div><p id="hover"></p>
+</section>
+<section><div class="row"><h2>So sánh chính sách</h2><button id="export">Tải CSV ↓</button></div>
+<div class="scroll"><table><thead><tr><th>Chính sách</th><th>Đợt chậm</th><th id="cost">Pod-phút</th><th>Mục tiêu</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p id="explain"></p><details><summary>Cách tính và giới hạn</summary><div id="limits"></div></details>
+</section></article></div>
+<footer>Phòng thử nghiệm KubeRL · Không kết nối hay thay đổi cluster của bạn. <a href="https://github.com/funxyz2/kuberl#tự-thử-trên-máy">Chạy trên Kubernetes ↗</a></footer></main>
+<script src="engine.js"></script><script src="record.js"></script><script src="ui.js"></script></body></html>
