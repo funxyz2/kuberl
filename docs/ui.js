@@ -11,7 +11,7 @@ const labels=['Trang chủ','Kiến trúc','Hướng dẫn','Mô phỏng','Clust
 function journey(){
  const n=flow.indexOf(route)
  if(n<0)return '<footer><a href="#live">← Quay lại Cluster</a></footer>'
- return '<footer class="journey">'+(n?'<a href="#'+flow[n-1]+'">← '+labels[n-1]+'</a>':'<span>01 / 05</span>')+'<a class="cta" href="#'+flow[(n+1)%5]+'">'+(n===4?'Về trang chủ':'Tiếp theo · '+labels[(n+1)%5])+' →</a><a href="#faq">FAQ</a><a href="#glossary">Thuật ngữ</a></footer>'
+ return '<footer class="journey">'+(n?'<a href="#'+flow[n-1]+'">← '+labels[n-1]+'</a>':'<span>01 / 05</span>')+'<a class="cta" href="#'+flow[(n+1)%5]+'">'+(n===4?'Về trang chủ':'Tiếp theo · '+labels[(n+1)%5])+' →</a></footer>'
 }
 function openPage(){
  clearTimeout(timer);session++;model=null;first=true;wasBusy=false;dirty=false
@@ -230,3 +230,4 @@ async function poll(id){
 window.onhashchange=openPage
 window.onresize=()=>{if(model)draw()}
 openPage()
+

@@ -1,4 +1,4 @@
-const install='helm upgrade --install demo oci://registry-1.docker.io/funxyz2/kuberl --version 0.3.2 -n kuberl --create-namespace --set mode=adaptive --wait'
+const install='helm upgrade --install demo oci://registry-1.docker.io/funxyz2/kuberl --version 0.3.3 -n kuberl --create-namespace --set mode=adaptive --wait'
 const forward='kubectl -n kuberl port-forward deploy/demo-runner 8080:8080'
 const cmd=code=>'<div class="cmd"><code>'+code+'</code><button>Sao chép</button></div>'
 const home=`<div class="landing">
@@ -18,7 +18,7 @@ const home=`<div class="landing">
 <section><i>3</i><h2>Policy mới · có đáng tin?</h2><p>Trước khi bật quyền scale, đội vận hành cần biết Policy có đáp ứng mục tiêu trên workload đã thấy không.</p><b>Replay · Policy Evaluation</b><p><strong>Demo:</strong> so Policy với baseline bằng mô phỏng và replay log. Chưa có Digital Twin hay bảo đảm dự báo cho tải chưa quan sát.</p></section>
 </div>
 <p class="boundary">Dành cho đội DevOps và kỹ sư nền tảng muốn thử RL autoscaling có kiểm soát. Khác với autoscaler chỉ đặt ngưỡng metric, KubeRL nghiên cứu cách giảm công chuẩn bị workload, Reward và bằng chứng trước khi triển khai Policy.</p>
-<div class="actions"><a class="cta" href="#guide">Xem ví dụ giỏ hàng →</a><a href="#faq">Câu hỏi thường gặp</a><a href="#glossary">Tra thuật ngữ RL</a></div></div>`
+<div class="actions"><a class="cta" href="#guide">Xem ví dụ giỏ hàng →</a></div></div>`
 const guide=`<div class="reading"><small>03 / 05 &nbsp; HƯỚNG DẪN</small><h1>Thử chuẩn bị cho một buổi mở bán</h1>
 <p>Bình thường, giỏ hàng nhận 6 yêu cầu mỗi giây. Khi bắt đầu giảm giá, con số này tăng lên 26. Bạn cần quyết định có nên cho hệ thống tự thêm pod hay tiếp tục giữ một pod.</p>
 <div class="actions"><a href="#lab">Mở mô phỏng →</a><button onclick="document.getElementById('setup').scrollIntoView()">Đến phần cài đặt ↓</button></div>
@@ -83,3 +83,4 @@ const architecture=`<div class="reading"><small>02 / 05 &nbsp; KIẾN TRÚC</sma
 <section><h2>Phạm vi chứng minh</h2><p>Đây là demo tính khả thi của luồng đo và điều khiển. So với một pod chưa đủ để chứng minh RL tốt hơn HPA. Web mô phỏng có thử chuyển Q-table. Runner thật học lại mỗi lần, chưa tự nhận diện MDP hay tiếp quản workload của bạn.</p></section></div>`
 
 const example={"phase": "done", "busy": false, "rows": [[{"p": 52.7238672, "errors": 0, "dropped": 0, "requests": 25, "rate": 6, "n": 1, "next": 1}, {"p": 1390.313099, "errors": 0, "dropped": 0, "requests": 105, "rate": 26, "n": 1, "next": 1}, {"p": 1322.7230901, "errors": 0, "dropped": 0, "requests": 104, "rate": 26, "n": 1, "next": 1}, {"p": 53.23190875, "errors": 0, "dropped": 0, "requests": 24, "rate": 6, "n": 1, "next": 1}], [{"p": 53.2077818, "errors": 0, "dropped": 0, "requests": 25, "rate": 6, "n": 1, "next": 1}, {"p": 1333.5179552, "errors": 0, "dropped": 0, "requests": 105, "rate": 26, "n": 1, "next": 2}, {"p": 118.8036492, "errors": 0, "dropped": 0, "requests": 105, "rate": 26, "n": 2, "next": 1}, {"p": 52.7911274, "errors": 0, "dropped": 0, "requests": 25, "rate": 6, "n": 1, "next": 1}]], "params": {"profile": "short", "slo": 300, "budget": 5, "pods": 4, "policy": "adaptive", "weight": 1.0}, "count": 4, "weight": 0.10833333333333334, "index": 3, "rate": 6, "ready": 1, "mode": "adaptive", "max": 4, "delay": 50, "slo": 300, "budget": 5.0, "fixed": 1}
+
