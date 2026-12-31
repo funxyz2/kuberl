@@ -1,0 +1,7 @@
+Terminal 1:
+kubectl -n {{ .Release.Namespace }} get pods -w
+
+Terminal 2:
+kubectl -n {{ .Release.Namespace }} exec deploy/{{ .Release.Name }}-runner -- python -u demo.py
+
+Only the sample {{ .Release.Name }}-api is targeted. Wait for completion before upgrading.

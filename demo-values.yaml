@@ -1,0 +1,7 @@
+image: python:3.12-slim
+serviceMs: 50
+sloMs: 300
+budgetPercent: 5
+maxPods: 4
+mode: adaptive # adaptive, fixed, observe
+fixedLambda: 1

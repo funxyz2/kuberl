@@ -1,0 +1,4 @@
+apiVersion: v2
+name: kuberl
+version: 0.1.0
+description: Isolated Kubernetes Q-learning demo with a synthetic HTTP service

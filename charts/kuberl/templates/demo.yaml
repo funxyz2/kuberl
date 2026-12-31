@@ -1,0 +1,111 @@
+{{- $name := .Release.Name -}}
+{{- if or (lt (int .Values.maxPods) 1) (gt (int .Values.maxPods) 6) (lt (int .Values.serviceMs) 20) (gt (int .Values.serviceMs) 100) (le (int .Values.sloMs) (int .Values.serviceMs)) (lt (float64 .Values.budgetPercent) 0.0) (gt (float64 .Values.budgetPercent) 100.0) (not (has .Values.mode (list "adaptive" "fixed" "observe"))) }}
+{{- fail "Check maxPods (1–6), serviceMs (20–100), sloMs > serviceMs, budgetPercent (0–100), mode" }}
+{{- end }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}-code
+data:
+{{ (.Files.Glob "src/*.py").AsConfig | indent 2 }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $name }}-runner
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $name }}-runner
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments/scale"]
+    resourceNames: [{{ $name }}-api]
+    verbs: ["get", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $name }}-runner
+subjects:
+  - kind: ServiceAccount
+    name: {{ $name }}-runner
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ $name }}-runner
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}-api
+spec:
+  selector:
+    app: {{ $name }}-api
+  ports:
+    - port: 8000
+{{ range $role := list "api" "runner" }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}-{{ $role }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ $name }}-{{ $role }}
+  template:
+    metadata:
+      labels:
+        app: {{ $name }}-{{ $role }}
+      annotations:
+        code: {{ ($.Files.Glob "src/*.py").AsConfig | sha256sum | quote }}
+    spec:
+      terminationGracePeriodSeconds: 3
+      {{- if eq $role "runner" }}
+      serviceAccountName: {{ $name }}-runner
+      {{- else }}
+      automountServiceAccountToken: false
+      {{- end }}
+      volumes:
+        - name: code
+          configMap:
+            name: {{ $name }}-code
+      containers:
+        - name: {{ $role }}
+          image: {{ $.Values.image | quote }}
+          imagePullPolicy: IfNotPresent
+          workingDir: /demo
+          {{- if eq $role "api" }}
+          command: ["python","-B","api.py"]
+          readinessProbe:
+            tcpSocket:
+              port: 8000
+            periodSeconds: 2
+          {{- else }}
+          command: ["python","-c","import time; time.sleep(10**8)"]
+          {{- end }}
+          env:
+            - name: SERVICE_MS
+              value: {{ $.Values.serviceMs | quote }}
+            {{- if eq $role "runner" }}
+            - name: TARGET
+              value: {{ $name }}-api
+            - name: SETTINGS
+              value: {{ $.Values | toJson | quote }}
+            {{- end }}
+          volumeMounts:
+            - name: code
+              mountPath: /demo
+          securityContext:
+            runAsUser: 10001
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests: {cpu: 25m, memory: 32Mi}
+            limits: {cpu: 500m, memory: 128Mi}
+{{ end }}
