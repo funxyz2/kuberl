@@ -3,13 +3,6 @@
 {{- fail "Check maxPods (1–6), serviceMs (20–100), sloMs > serviceMs, budgetPercent (0–100), mode" }}
 {{- end }}
 apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: {{ $name }}-code
-data:
-{{ (.Files.Glob "src/*.py").AsConfig | indent 2 }}
----
-apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: {{ $name }}-runner
@@ -60,8 +53,6 @@ spec:
     metadata:
       labels:
         app: {{ $name }}-{{ $role }}
-      annotations:
-        code: {{ ($.Files.Glob "src/*.py").AsConfig | sha256sum | quote }}
     spec:
       terminationGracePeriodSeconds: 3
       {{- if eq $role "runner" }}
@@ -69,10 +60,6 @@ spec:
       {{- else }}
       automountServiceAccountToken: false
       {{- end }}
-      volumes:
-        - name: code
-          configMap:
-            name: {{ $name }}-code
       containers:
         - name: {{ $role }}
           image: {{ $.Values.image | quote }}
@@ -96,9 +83,6 @@ spec:
             - name: SETTINGS
               value: {{ $.Values | toJson | quote }}
             {{- end }}
-          volumeMounts:
-            - name: code
-              mountPath: /demo
           securityContext:
             runAsUser: 10001
             runAsNonRoot: true

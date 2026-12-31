@@ -6,22 +6,17 @@ Khi cửa hàng mở đợt giảm giá, khách có thể phải chờ hơn mộ
 
 | Khi chạy trên k3d | Giữ 1 pod | Cho KubeRL điều chỉnh |
 |---|---:|---:|
-| Độ trễ p95 khi có 26 yêu cầu/giây, sau khi tăng công suất | 1.243–1.247 ms | **114–135 ms** |
-| Yêu cầu lỗi trong cả lượt | 178 | **0** |
-| Đợt vượt 300 ms | 7/11 | **1/11** |
+| p95 ở 26 yêu cầu/giây, hai đợt cuối | 1.252–1.257 ms | **89–114 ms** |
+| Yêu cầu lỗi trong cả lượt | 182 | **0** |
+| Đợt vượt 300 ms | 7/11 | **2/11** |
 
-*p95 bằng 135 ms nghĩa là 95% yêu cầu thành công nhận phản hồi trong 135 ms hoặc nhanh hơn. [Hai lượt đo mẫu](k3d-results.txt) chạy chồng thời gian trên một cụm. Kết quả tùy máy. Chưa có kết luận về chi phí hay ưu thế so với HPA.*
+*p95 bằng 135 ms nghĩa là 95% yêu cầu thành công nhận phản hồi trong 135 ms hoặc nhanh hơn. [Hai lượt đo mẫu](k3d-0.2.0.txt) chạy lần lượt trên cùng cụm với bản 0.2.0. Kết quả tùy máy. Chưa có kết luận về chi phí hay ưu thế so với HPA.*
 
 ## Tự thử trên máy
 
-Cần [Docker](https://www.docker.com/products/docker-desktop/) đang chạy, [k3d](https://k3d.io/), [kubectl](https://kubernetes.io/docs/tasks/tools/) và [Helm](https://helm.sh/docs/intro/install/). Demo có sẵn ứng dụng và bộ sinh tải, không cần tài khoản cloud.
+Cần [Docker](https://www.docker.com/products/docker-desktop/) đang chạy, [k3d](https://k3d.io/), [kubectl](https://kubernetes.io/docs/tasks/tools/) và [Helm](https://helm.sh/docs/intro/install/). Demo có sẵn ứng dụng và bộ sinh tải. Helm tải trực tiếp từ Docker Hub, không cần clone repo hay có tài khoản cloud.
 
-Tải [ZIP của dự án](https://github.com/funxyz2/kuberl/archive/refs/heads/main.zip), giải nén và mở terminal trong thư mục chứa `charts`. Nếu dùng Git, chạy hai lệnh sau thay cho tải ZIP.
-
-```sh
-git clone https://github.com/funxyz2/kuberl.git
-cd kuberl
-```
+[Helm chart 0.2.0](https://hub.docker.com/r/funxyz2/kuberl) · [Image cho AMD64 và ARM64](https://hub.docker.com/r/funxyz2/kuberl-demo)
 
 ### 1 · Tạo cụm riêng
 
@@ -40,7 +35,7 @@ kubectl config current-context
 Cài ở chế độ quan sát. KubeRL chỉ đề xuất số pod.
 
 ```sh
-helm upgrade --install demo ./charts/kuberl -n kuberl --create-namespace --set mode=observe --wait
+helm upgrade --install demo oci://registry-1.docker.io/funxyz2/kuberl --version 0.2.0 -n kuberl --create-namespace --set mode=observe --wait
 ```
 
 Ở **terminal 1**, theo dõi cột READY. Giữ cửa sổ này mở.
@@ -60,7 +55,7 @@ kubectl -n kuberl exec deploy/demo-runner -- python -u demo.py
 Trong terminal 2, cho phép KubeRL điều chỉnh số pod của dịch vụ mẫu.
 
 ```sh
-helm upgrade demo ./charts/kuberl -n kuberl --set mode=adaptive --wait
+helm upgrade demo oci://registry-1.docker.io/funxyz2/kuberl --version 0.2.0 -n kuberl --set mode=adaptive --wait
 ```
 
 Phát lại đúng chuỗi tải **6 → 26 → 38 → 6 yêu cầu/giây**.
@@ -69,7 +64,7 @@ Phát lại đúng chuỗi tải **6 → 26 → 38 → 6 yêu cầu/giây**.
 kubectl -n kuberl exec deploy/demo-runner -- python -u demo.py
 ```
 
-**Xem điều gì thay đổi?** Ở terminal 1, số pod sẵn sàng có thể tăng từ 1 lên 3 rồi về 1. Ở terminal 2, so sánh hai dòng `SUMMARY`. Số đợt vượt 300 ms và số lỗi càng thấp càng tốt. Đừng bỏ qua đợt đầu khi tải tăng, vì pod mới cần thời gian khởi động.
+**Xem điều gì thay đổi?** Ở terminal 1, số pod sẵn sàng có thể tăng từ 1 lên 3 rồi về 1. Ở terminal 2, so sánh hai dòng `SUMMARY`. Ví dụ, `p95 > 300ms: 2/11 | errors: 0` nghĩa là hai đợt chậm và không có yêu cầu lỗi. Số đợt vượt 300 ms và số lỗi càng thấp càng tốt. Đừng bỏ qua đợt đầu khi tải tăng, vì pod mới cần thời gian khởi động.
 
 ## Bên trong KubeRL
 

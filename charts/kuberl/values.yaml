@@ -1,4 +1,4 @@
-image: python:3.12-slim
+image: funxyz2/kuberl-demo:0.2.0
 serviceMs: 50
 sloMs: 300
 budgetPercent: 5

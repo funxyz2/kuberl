@@ -26,8 +26,8 @@ Kiểm tra context là k3d-kuberl-mvp. Nếu máy đã có cụm này, kiểm tr
 
 Nếu Kubernetes không kéo được ảnh, chạy hai lệnh sau rồi cài lại bằng lệnh trên.
 
-    docker pull python:3.12-slim
-    k3d image import python:3.12-slim -c kuberl-mvp
+    docker pull funxyz2/kuberl-demo:0.2.0
+    k3d image import funxyz2/kuberl-demo:0.2.0 -c kuberl-mvp
 
 ## 2. Xem và chạy
 

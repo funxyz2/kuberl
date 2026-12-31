@@ -1,0 +1,31 @@
+KubeRL 0.2.0 / k3d / sequential runs on the same release / default values except mode
+mode=observe  trained lambda=0.23  target=300ms  budget=5.0%
+RPS   p95(ms)  errors   desired -> proposal    SLO
+  6      52.9       0         1 -> 1       OK
+ 26    1257.4       0         1 -> 2       FAIL
+ 26    1251.8       0         1 -> 2       FAIL
+ 26    1256.7       0         1 -> 2       FAIL
+ 38    2842.4      31         1 -> 2       FAIL
+ 38    2886.4      61         1 -> 2       FAIL
+ 38    2930.2      90         1 -> 2       FAIL
+  6    1797.3       0         1 -> 1       FAIL
+  6      52.5       0         1 -> 1       OK
+  6      52.7       0         1 -> 1       OK
+  6      52.7       0         1 -> 1       OK
+SUMMARY observe: p95 > 300ms: 7/11 | errors: 182
+
+mode=adaptive  trained lambda=0.23  target=300ms  budget=5.0%
+RPS   p95(ms)  errors   desired -> proposal    SLO
+  6      52.6       0         1 -> 1       OK
+ 26    1255.5       0         1 -> 2       FAIL
+ 26      89.2       0         2 -> 2       OK
+ 26     113.7       0         2 -> 2       OK
+ 38     586.0       0         2 -> 3       FAIL
+ 38     119.0       0         3 -> 3       OK
+ 38     124.1       0         3 -> 3       OK
+  6      52.7       0         3 -> 2       OK
+  6      52.7       0         2 -> 1       OK
+  6      52.5       0         1 -> 1       OK
+  6      52.6       0         1 -> 1       OK
+SUMMARY adaptive: p95 > 300ms: 2/11 | errors: 0
+Restored 1 replica
