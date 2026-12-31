@@ -19,6 +19,7 @@ const pages=fs.readFileSync('docs/pages.js','utf8')
 const example=JSON.parse(pages.split('const example=')[1])
 assert.deepEqual(example,JSON.parse(fs.readFileSync('results/0.3.0-k6.json','utf8').replace(/^\uFEFF/,'')))
 const nav=fs.readFileSync('docs/index.html','utf8').split('</nav>')[0]
-assert.deepEqual([...nav.matchAll(/<a href="#(\w+)"/g)].map(m=>m[1]),['home','architecture','guide','lab','live'])
+assert.deepEqual([...nav.matchAll(/<a href="#(\w+)"/g)].map(m=>m[1]),['home','architecture','guide','lab','live','faq','glossary'])
 const version=fs.readFileSync('charts/kuberl/Chart.yaml','utf8').match(/^version: (.+)$/m)[1]
 assert.ok(pages.includes('--version '+version+' '))
+

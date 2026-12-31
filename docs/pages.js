@@ -1,22 +1,24 @@
-const install='helm upgrade --install demo oci://registry-1.docker.io/funxyz2/kuberl --version 0.3.1 -n kuberl --create-namespace --set mode=adaptive --wait'
+const install='helm upgrade --install demo oci://registry-1.docker.io/funxyz2/kuberl --version 0.3.2 -n kuberl --create-namespace --set mode=adaptive --wait'
 const forward='kubectl -n kuberl port-forward deploy/demo-runner 8080:8080'
 const cmd=code=>'<div class="cmd"><code>'+code+'</code><button>Sao chép</button></div>'
 const home=`<div class="landing">
-<div class="pitch"><div><small>KUBERL &nbsp; / &nbsp; DEMO TRÊN KUBERNETES</small>
-<h1>Giờ mở bán, làm sao để<br>khách không phải chờ lâu?</h1>
-<p>KubeRL giúp đội phát triển và vận hành thử nghiệm cách tự động tăng giảm số <b>pod</b> trên Kubernetes. Hãy xem khi nào cần thêm một bản chạy của ứng dụng để xử lý đơn hàng, và khi nào có thể giảm bớt để tiết kiệm tài nguyên.</p>
-<div class="actions"><a class="cta" href="#architecture">Xem cách hoạt động →</a><a href="#lab">Thử mô phỏng</a></div></div>
-<section class="proof"><small>ĐO TRÊN K3D &nbsp; / &nbsp; 26 YÊU CẦU MỖI GIÂY</small>
-<h2>Khách phải chờ bao lâu?</h2>
-<div class="row"><span>Giữ nguyên 1 pod</span><b>1.323 ms</b></div><div class="bar"><div></div></div>
-<div class="row"><span>KubeRL · 2 pod</span><b>119 ms</b></div><div class="bar gain"><div></div></div>
-<p>Độ trễ p95 ở lần đo thứ hai cùng mức tải. KubeRL vẫn vượt 300 ms ở lần đầu, khi chỉ có một pod. <a href="https://github.com/funxyz2/kuberl/blob/main/results/0.3.0-k6.json">Xem số đo ↗</a></p></section></div>
-<h2 class="subhead">Ba việc đội vận hành cần làm trước ngày mở bán</h2>
+<div class="pitch"><div><small>KUBERL · PHÒNG THỬ NGHIỆM RL AUTOSCALING</small>
+<h1>Muốn dùng RL để scale pod.<br>Bắt đầu từ đâu?</h1>
+<p>Đội Kubernetes thường biết mục tiêu: độ trễ thấp, ít lỗi, vừa đủ tài nguyên. Nhưng để dùng Reinforcement Learning (RL), họ còn phải tạo dữ liệu cho từng dịch vụ, biến mục tiêu thành Reward, rồi kiểm tra Policy trước khi trao quyền điều khiển.</p>
+<p class="niche">KubeRL tập trung vào ba bước khó trước khi RL autoscaling sẵn sàng cho workload mới: <b>thích nghi, cấu hình mục tiêu và kiểm chứng.</b> Đây là hướng sản phẩm đang được nghiên cứu. Bản demo hiện kiểm tra luồng điều khiển trên một dịch vụ FastAPI mẫu.</p>
+<div class="actions"><a class="cta" href="#architecture">Xem kiến trúc hệ thống →</a><a href="#guide">Đọc tình huống mẫu</a></div></div>
+<section class="proof"><small>MỘT LƯỢT DEMO · K3D · FASTAPI · K6</small><h2>Khi tải tăng từ 6 lên 26 RPS</h2>
+<div class="row"><span>Baseline · 1 pod</span><b>1.323 ms</b></div><div class="bar"><div></div></div>
+<div class="row"><span>KubeRL · pod thứ hai sẵn sàng</span><b>119 ms</b></div><div class="bar gain"><div></div></div>
+<p>Ở lần đo thứ hai tại 26 RPS. Lần đầu vẫn vượt 300 ms khi dịch vụ còn 1 pod. Bài thử có 4 cửa sổ, nên chưa đủ kết luận về hiệu quả dài hạn. <a href="https://github.com/funxyz2/kuberl/blob/main/results/0.3.0-k6.json">Xem log đầy đủ ↗</a></p></section></div>
+<h2 class="subhead">Autoscaling thường trả lời “bao nhiêu pod?”. KubeRL nghiên cứu ba câu hỏi trước đó.</h2>
 <div class="pillars">
-<section><i>1</i><h2>Bắt đầu với dịch vụ mới</h2><p>Đã có kinh nghiệm từ API cũ, liệu giỏ hàng có cần học lại từ đầu?</p><b>Transfer Learning</b><p>Demo cho phép dùng lại Q-table trong mô phỏng. Việc tự nhận diện đặc tính của workload thật còn đang nghiên cứu.</p></section>
-<section><i>2</i><h2>Đặt mục tiêu phản hồi</h2><p>Đội vận hành đặt mục tiêu về độ trễ. Ai sẽ chọn mức phạt khi vượt mục tiêu?</p><b>Adaptive Reward</b><p>Agent tự chỉnh mức phạt khi học. Bản hiện tại theo dõi lỗi riêng, chưa tự tối ưu tỷ lệ lỗi.</p></section>
-<section><i>3</i><h2>Kiểm chứng trước khi bật</h2><p>Nếu cho phép thêm pod, khách có thực sự nhận phản hồi nhanh hơn?</p><b>Policy Evaluation</b><p>Thử trên mô hình, rồi đối chiếu hai lượt đo trên dịch vụ mẫu. Kết quả có thể khác trên hệ thống của bạn.</p></section>
-</div><p class="boundary">KubeRL là bản thử nghiệm tính khả thi dành cho đội DevOps, kỹ sư phần mềm và người học Kubernetes. Bạn có thể trải nghiệm ngay trên trình duyệt. Chỉ cần cài k3d khi muốn đo thật.</p></div>`
+<section><i>1</i><h2>Workload mới · học thế nào?</h2><p>Một Policy có thể dùng lại khi API mới có tốc độ xử lý khác không? Mục tiêu là giảm số lượt tương tác và huấn luyện lại.</p><b>Transfer Learning · MDP adaptation</b><p><strong>Demo:</strong> thử chuyển Q-table giữa các workload mô phỏng. Tự tìm MDP từ telemetry thật chưa có.</p></section>
+<section><i>2</i><h2>Mục tiêu mới · chỉnh gì?</h2><p>Người vận hành khai báo p95 và mức vi phạm chấp nhận được. Họ không cần tự đoán mức phạt trong Reward.</p><b>Constrained RL · Adaptive λ</b><p><strong>Demo:</strong> tự chỉnh λ theo vi phạm p95. Chưa tối ưu đồng thời latency, lỗi và chi phí.</p></section>
+<section><i>3</i><h2>Policy mới · có đáng tin?</h2><p>Trước khi bật quyền scale, đội vận hành cần biết Policy có đáp ứng mục tiêu trên workload đã thấy không.</p><b>Replay · Policy Evaluation</b><p><strong>Demo:</strong> so Policy với baseline bằng mô phỏng và replay log. Chưa có Digital Twin hay bảo đảm dự báo cho tải chưa quan sát.</p></section>
+</div>
+<p class="boundary">Dành cho đội DevOps và kỹ sư nền tảng muốn thử RL autoscaling có kiểm soát. Khác với autoscaler chỉ đặt ngưỡng metric, KubeRL nghiên cứu cách giảm công chuẩn bị workload, Reward và bằng chứng trước khi triển khai Policy.</p>
+<div class="actions"><a class="cta" href="#guide">Xem ví dụ giỏ hàng →</a><a href="#faq">Câu hỏi thường gặp</a><a href="#glossary">Tra thuật ngữ RL</a></div></div>`
 const guide=`<div class="reading"><small>03 / 05 &nbsp; HƯỚNG DẪN</small><h1>Thử chuẩn bị cho một buổi mở bán</h1>
 <p>Bình thường, giỏ hàng nhận 6 yêu cầu mỗi giây. Khi bắt đầu giảm giá, con số này tăng lên 26. Bạn cần quyết định có nên cho hệ thống tự thêm pod hay tiếp tục giữ một pod.</p>
 <div class="actions"><a href="#lab">Mở mô phỏng →</a><button onclick="document.getElementById('setup').scrollIntoView()">Đến phần cài đặt ↓</button></div>
@@ -37,7 +39,7 @@ const guide=`<div class="reading"><small>03 / 05 &nbsp; HƯỚNG DẪN</small><h
 <p>Cluster dùng FastAPI mẫu 50 ms và học lại Policy. Các thiết lập mô phỏng không tự chuyển sang Cluster. Để thử Fixed, lưu CSV, chỉ đổi Policy rồi chạy lại.</p>
 <details><summary>Đọc số lỗi, k6 bỏ lỡ và pod Ready như thế nào?</summary><p>Lỗi là yêu cầu đã gửi nhưng thất bại. “k6 bỏ lỡ” đếm lượt k6 không kịp phát. Nếu con số này lớn, tải thực có thể thấp hơn mục tiêu. Ready là số pod sẵn sàng phục vụ trước khi đo. Thời gian đợi pod khởi động nằm ngoài cửa sổ đo. Nút Dừng có hiệu lực sau lần đo đang chạy.</p></details></section>
 
-<section id="setup"><h2>Cài trên máy cá nhân</h2>
+<section id="setup"><h2>04 / 07 · Cài trên máy cá nhân</h2>
 <p>Cần Docker đang chạy, k3d, kubectl và Helm. Mở terminal một lần để cài. Nếu đã có cụm riêng, bỏ qua bước tạo. Kiểm tra đúng context trước khi cài.</p>
 ${cmd('k3d cluster create kuberl-mvp --no-lb --api-port 127.0.0.1:16552')}
 ${cmd('kubectl config current-context')}
@@ -50,6 +52,25 @@ ${cmd('kubectl -n kuberl get pods')}
 <p>Nếu lượt thử bị gián đoạn, kiểm tra số pod và đưa dịch vụ mẫu về một pod khi runner đã dừng.</p>
 ${cmd('kubectl -n kuberl scale deploy/demo-api --replicas=1')}
 <p>Bấm Ctrl+C để kết thúc port-forward. Chỉ gỡ khi không cần bản demo nữa.</p>${cmd('helm uninstall demo -n kuberl')}</details></section></div>`
+const faq=`<div class="reading"><small>06 / 07 · CÂU HỎI THƯỜNG GẶP</small><h1>KubeRL giải quyết điều gì?</h1>
+<p>Trang này trả lời nhanh những câu hỏi thường gặp. Muốn xem ví dụ cụ thể, bắt đầu từ <a href="#guide">tình huống giỏ hàng</a>.</p>
+<section><h2>KubeRL có phải một HPA khác không?</h2><p>HPA điều chỉnh replica theo metric và target cấu hình. KubeRL nghiên cứu Policy học cách chọn số pod qua nhiều bước, đồng thời giải quyết việc đưa RL vào workload mới, cấu hình mục tiêu và đánh giá trước triển khai. Demo chưa chứng minh RL tốt hơn HPA.</p></section>
+<section><h2>Sản phẩm hiện chạy trên workload của tôi chưa?</h2><p>Chưa. Helm 0.3.1 chạy FastAPI mẫu và phát tải bằng k6. Mục tiêu là cho thấy luồng web → workload → quyết định scale hoạt động end-to-end. Mô phỏng trên web cũng dùng tham số đặt trước.</p></section>
+<section><h2>Tại sao bắt đầu bằng k3d?</h2><p>k3d chạy Kubernetes cục bộ để người xem cài thử mà không cần thuê cloud. K6 tạo tải lặp lại, FastAPI tạo dịch vụ có thời gian xử lý dễ kiểm soát. Đây là môi trường kiểm chứng khả thi, chưa đại diện mọi workload production.</p></section>
+<section><h2>Adaptive λ có tự tìm mọi giá trị MDP không?</h2><p>Không. Demo chỉ cập nhật trọng số phạt λ dựa trên tỷ lệ vi phạm p95 trong mô phỏng huấn luyện. State, action và cấu trúc MDP vẫn đặt trước. Tự thích nghi các thành phần này thuộc hướng nghiên cứu tiếp theo.</p></section>
+<section><h2>Đoạn web công khai có điều khiển Kubernetes của tôi không?</h2><p>Không. GitHub Pages chạy mô phỏng và xem log có sẵn. Muốn sinh tải trên cluster, cài Helm rồi mở trang Cluster qua port-forward cục bộ.</p></section>
+<section><h2>Có thể đưa lên production không?</h2><p>Chưa. Demo giới hạn ở FastAPI mẫu, kịch bản ngắn và một Q-learning dạng bảng. Cần đánh giá dài hơn, so với HPA và Fixed λ, thử nhiều tải và thiết kế quyền vận hành phù hợp trước khi xét production.</p></section>
+<section><h2>Con số 1.323 ms xuống 119 ms chứng minh gì?</h2><p>Trong một lượt thử, p95 ở lần đo thứ hai tại 26 RPS thấp hơn sau khi pod thứ hai sẵn sàng. Đây là bằng chứng khả thi của luồng scaling, không phải kết luận tổng quát về ưu thế của RL.</p></section></div>`
+const glossary=`<div class="reading"><small>07 / 07 · THUẬT NGỮ</small><h1>Những khái niệm cần để hiểu demo</h1>
+<p>Ví dụ xuyên suốt: giỏ hàng nhận yêu cầu mua hàng. Đội vận hành muốn giữ thời gian chờ thấp mà không chạy dư pod.</p>
+<section><h2>Reinforcement Learning · RL</h2><p>Cách học bằng thử hành động, nhận điểm thưởng hoặc phạt, rồi cải thiện quyết định. Trong demo, agent thử số pod trên mô hình mô phỏng trước khi chạy kịch bản k3d.</p></section>
+<section><h2>Markov Decision Process · MDP</h2><p>Mô tả bài toán qua bốn phần: <b>State</b> (đang có bao nhiêu pod, tải bao nhiêu), <b>Action</b> (tăng, giữ, giảm), quy luật chuyển trạng thái và <b>Reward</b> (điểm cho quyết định). MDP của demo được đặt trước; KubeRL chưa tự tìm MDP từ workload thật.</p></section>
+<section><h2>Q-learning và Q-table</h2><p>Q-learning ước lượng giá trị của mỗi Action tại mỗi State. Q-table lưu các ước lượng này. Khi workload mô phỏng mới bắt đầu, demo có thể dùng bảng cũ làm điểm khởi đầu hoặc học từ bảng trống.</p></section>
+<section><h2>Policy và Value</h2><p><b>Policy</b> chọn hành động. <b>Value</b> ước lượng tổng Reward tương lai. Trong Q-learning, Q-value cho biết hành động nào được kỳ vọng có lợi hơn tại một State. Value không phải p95 latency.</p></section>
+<section><h2>Reward và λ</h2><p>Reward cân bằng chi phí pod, số lần thay đổi replica và vi phạm độ trễ. λ là hệ số cho phần phạt vi phạm. Adaptive λ tăng khi vi phạm vượt ngân sách cho phép và giảm khi thấp hơn. Nó không tự cấu hình toàn bộ Reward.</p></section>
+<section><h2>p95, RPS và pod-phút</h2><p><b>p95</b>: 95% request hoàn tất trong khoảng thời gian đó hoặc nhanh hơn. <b>RPS</b>: request mỗi giây. <b>Pod-phút</b>: tổng số pod nhân thời gian chạy, dùng so mức sử dụng tài nguyên, chưa phải hóa đơn.</p></section>
+<section><h2>Baseline, cửa sổ, Ready</h2><p><b>Baseline</b> trong demo giữ một pod để so sánh. <b>Cửa sổ</b> là một khoảng phát tải và đo p95. <b>Ready pod</b> đã sẵn sàng nhận request. Mỗi lần scale, runner đợi pod Ready trước cửa sổ đo kế tiếp.</p></section>
+<p><a href="#lab">Thử các khái niệm trong mô phỏng →</a> · <a href="#live">Xem số đo trên cluster →</a></p></div>`
 const architecture=`<div class="reading"><small>02 / 05 &nbsp; KIẾN TRÚC</small><h1>Điều gì xảy ra khi khách thêm hàng vào giỏ?</h1>
 <p>KubeRL dùng học tăng cường (RL) để học cách chọn số pod. Trong bài thử, k6 đóng vai khách hàng, còn FastAPI đóng vai dịch vụ giỏ hàng. Một pod xử lý lần lượt các yêu cầu. Quá ít pod khiến khách chờ lâu. Duy trì công suất cao suốt ngày lại tốn tài nguyên. KubeRL giúp đội vận hành thử một Policy trên dịch vụ mẫu trước khi cân nhắc triển khai.</p>
 <img class="arch" src="architecture.png" alt="Web UI kết nối runner qua port-forward. Runner phát tải k6 tới Service và thay đổi replica FastAPI qua Kubernetes API.">

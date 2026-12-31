@@ -6,12 +6,12 @@ const tones=['#7eb6ff','#ffad58','#5edbb0','#bf97ff']
 const local=['localhost','127.0.0.1'].includes(location.hostname)
 let route,live,session=0,timer,model,off,first,wasBusy,dirty
 const config=()=>({profile:$('profile')?.value??'log',slo:num('slo'),budget:num('budget'),weight:num('weight'),pods:live?num('pods'):4,policy:live?$('policy').value:'adaptive'})
-const flow=['home','architecture','guide','lab','live']
-const labels=['Trang chủ','Kiến trúc','Hướng dẫn','Mô phỏng','Cluster']
+const flow=['home','architecture','guide','lab','live','faq','glossary']
+const labels=['Trang chủ','Kiến trúc','Hướng dẫn','Mô phỏng','Cluster','FAQ','Thuật ngữ']
 function journey(){
  const n=flow.indexOf(route)
  if(n<0)return '<footer><a href="#live">← Quay lại Cluster</a></footer>'
- return '<footer class="journey">'+(n?'<a href="#'+flow[n-1]+'">← '+labels[n-1]+'</a>':'<span>01 / 05</span>')+'<a class="cta" href="#'+flow[(n+1)%5]+'">'+(n===4?'Về trang chủ':'Tiếp theo · '+labels[n+1])+' →</a></footer>'
+ return '<footer class="journey">'+(n?'<a href="#'+flow[n-1]+'">← '+labels[n-1]+'</a>':'<span>01 / 05</span>')+'<a class="cta" href="#'+flow[(n+1)%5]+'">'+(n===4?'Về trang chủ':'Tiếp theo · '+labels[(n+1)%5])+' →</a><a href="#faq">FAQ</a><a href="#glossary">Thuật ngữ</a></footer>'
 }
 function openPage(){
  clearTimeout(timer);session++;model=null;first=true;wasBusy=false;dirty=false
@@ -21,8 +21,8 @@ function openPage(){
  live=route==='live'
  document.querySelectorAll('nav a:not(.brand)').forEach(a=>a.classList.toggle('active',a.hash==='#'+route))
  window.scrollTo(0,0)
- if(['home','guide','architecture'].includes(route)){
-  $('app').innerHTML=({home,guide,architecture})[route]+journey()
+ if(['home','guide','architecture','faq','glossary'].includes(route)){
+  $('app').innerHTML=({home,guide,architecture,faq,glossary})[route]+journey()
   document.querySelectorAll('.cmd button').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.previousSibling.textContent);b.textContent='Đã chép'}catch{b.textContent='Chọn lệnh để chép'}})
   return
  }
