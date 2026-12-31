@@ -1,0 +1,8 @@
+**
+!docs/
+!docs/**
+!charts/
+!charts/kuberl/
+!charts/kuberl/src/
+!charts/kuberl/src/*.js
+!charts/kuberl/src/*.py

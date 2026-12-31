@@ -13,6 +13,11 @@ metadata:
   name: {{ $name }}-runner
 rules:
   - apiGroups: ["apps"]
+    resources: ["deployments"]
+    resourceNames: [{{ $name }}-api]
+    verbs:
+      - get
+  - apiGroups: ["apps"]
     resources: ["deployments/scale"]
     resourceNames: [{{ $name }}-api]
     verbs: ["get"{{ if ne .Values.mode "observe" }}, "patch"{{ end }}]
@@ -68,11 +73,12 @@ spec:
           {{- if eq $role "api" }}
           command: ["python","-B","api.py"]
           readinessProbe:
-            tcpSocket:
+            httpGet:
+              path: /health
               port: 8000
             periodSeconds: 2
           {{- else }}
-          command: ["python","-c","import time; time.sleep(10**8)"]
+          command: ["python","-u","server.py"]
           {{- end }}
           env:
             - name: SERVICE_MS
@@ -91,5 +97,5 @@ spec:
               drop: ["ALL"]
           resources:
             requests: {cpu: 25m, memory: 32Mi}
-            limits: {cpu: 500m, memory: 128Mi}
+            limits: {cpu: 1000m, memory: 384Mi}
 {{ end }}

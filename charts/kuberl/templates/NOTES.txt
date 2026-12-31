@@ -1,7 +1,3 @@
-Terminal 1:
-kubectl -n {{ .Release.Namespace }} get pods -w
-
-Terminal 2:
-kubectl -n {{ .Release.Namespace }} exec deploy/{{ .Release.Name }}-runner -- python -u demo.py
-
-Only the sample {{ .Release.Name }}-api is targeted. Wait for completion before upgrading.
+kubectl -n {{ .Release.Namespace }} port-forward deploy/{{ .Release.Name }}-runner 8080:8080
+Open http://127.0.0.1:8080/#live
+{{ if eq .Values.mode "observe" }}Read-only. Set mode=adaptive on this demo release to enable the load comparison.{{ end }}

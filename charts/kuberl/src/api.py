@@ -1,18 +1,22 @@
+"""Single service worker with deterministic work time for the demo."""
+import asyncio
 import os
-import time
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from fastapi import FastAPI
+import uvicorn
 
+app = FastAPI()
+worker = asyncio.Lock()
 delay = int(os.environ["SERVICE_MS"]) / 1000
 
-class Handler(BaseHTTPRequestHandler):
-    def do_GET(self):
-        time.sleep(delay)
-        self.send_response(204)
-        self.end_headers()
+@app.get("/health")
+async def health():
+    return {"ok": True}
 
-    def log_message(self, *args):
-        pass
+@app.get("/")
+async def work():
+    async with worker:
+        await asyncio.sleep(delay)
+    return {"ok": True}
 
-# One worker per pod. Requests queue when the service is saturated.
-HTTPServer.request_queue_size = 128
-HTTPServer(("", 8000), Handler).serve_forever()
+if __name__ == "__main__":
+    uvicorn.run(app, host="0.0.0.0", port=8000, access_log=False)

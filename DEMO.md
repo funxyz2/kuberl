@@ -1,41 +1,23 @@
-# Thử nghiệm C trên dịch vụ HTTP mẫu
+# Đo Policy trên cluster mẫu
 
-[Xem hướng dẫn cài và chạy](README.md#tự-thử-trên-máy) · [Thiết kế nghiên cứu A, C, D](RESEARCH.md)
+[Cài đặt](README.md#tự-thử-trên-máy) · [Hướng dẫn web](https://funxyz2.github.io/kuberl/#guide)
 
-## Chọn đúng đối chứng
+Runner chỉ lắng nghe trên loopback của pod. Dùng port-forward cục bộ, không mở cổng ra Internet. Chart mặc định ở chế độ observe chỉ đọc. Hướng dẫn cài dùng mode=adaptive để cấp quyền thay đổi replica của FastAPI mẫu. Không dùng cho production.
 
-| Chế độ | Cách học | Khi chạy trên cụm |
-|---|---|---|
-| observe | Cập nhật λ trong mô phỏng | Giữ một pod, ghi đề xuất. Từ chart 0.2.1, Role chỉ cấp quyền đọc số replica. |
-| fixed | Giữ nguyên fixedLambda | Được thêm hoặc bớt pod |
-| adaptive | Cập nhật λ trong mô phỏng | Được thêm hoặc bớt pod |
+## Cách so sánh
 
-So sánh observe với adaptive để minh họa tác dụng của co giãn. So sánh fixed với adaptive để nghiên cứu C. Giữ cùng giới hạn pod, thời gian xử lý và chuỗi tải. Chọn λ cố định trên dữ liệu xác thực riêng trước khi đánh giá. Bản demo dùng một seed và ba mức tải nên chưa đủ cho kết luận tổng quát.
+- Chọn Nhanh để thử kết nối, Tăng dần để quan sát scale up và scale down, hoặc Đột biến để xem phản ứng khi tải tăng mạnh.
+- Mỗi lần bấm chạy tạo hai lượt tuần tự. Baseline giữ một pod. Lượt thứ hai dùng Adaptive hoặc Fixed. Muốn so sánh hai Policy, lưu CSV rồi đổi Policy, giữ các tham số còn lại.
+- Runner học 500 lượt trên mô hình. RPS đặt trước và số replica yêu cầu là state. Action là tăng, giữ hoặc giảm một pod cho cửa sổ tiếp theo. Số liệu k6 không cập nhật Q-table trong lúc chạy.
+- Mỗi cửa sổ phát tải 4 giây, sau đó chờ phản hồi. Runner chờ pod Ready trước khi phát tải tiếp. Biểu đồ không tính thời gian đợi rollout. p95 HTTP gồm cả yêu cầu lỗi. Lượt k6 bỏ lỡ do thiếu VU được ghi riêng.
+- Chỉ giữ kết quả gần nhất trong bộ nhớ runner. Dừng có hiệu lực sau lần đo đang chạy. Khi kết thúc, runner cố gắng trả dịch vụ về một pod. Nếu bị ngắt, kiểm tra lại số pod trước khi chạy tiếp.
 
-## Đổi một tham số
+## Khắc phục sự cố
 
-Từ thư mục gốc repo, chờ lượt trước kết thúc rồi chạy ví dụ sau. Lệnh dùng chart trong repo và image đã phát hành.
+Kiểm tra `kubectl -n kuberl get pods` và `kubectl -n kuberl logs deploy/demo-runner`. Nếu cổng 8080 bận, đổi thành 8181:8080 rồi mở http://127.0.0.1:8181/#live. Khi nâng cấp, mở lại port-forward. Để gỡ, dừng lượt chạy, nhấn Ctrl+C rồi dùng `helm uninstall demo -n kuberl`.
 
-```sh
-helm upgrade --install demo ./charts/kuberl -n kuberl --create-namespace --reset-values --set mode=adaptive --set budgetPercent=10 --wait
-kubectl -n kuberl exec deploy/demo-runner -- python -u demo.py
-```
+[Log 0.3.0](results/0.3.0-k6.json) là lượt kiểm tra FastAPI/k6. [Log 0.2.0](results/0.2.0-sequential.txt) và [0.1.0](results/0.1.0-overlapping.txt) dùng HTTP mẫu và bộ sinh tải Python cũ. Không gộp các kết quả.
 
-[Xem toàn bộ giá trị mặc định](charts/kuberl/values.yaml). Mỗi lần chỉ đổi một biến và ghi lại cả cấu hình lẫn kết quả.
+## Phát triển
 
-- `sloMs` đặt ngưỡng p95 theo mili giây. `budgetPercent: 5` nghĩa là tối đa 5% cửa sổ được vượt ngưỡng. Một lỗi HTTP không tự động tương đương một cửa sổ vượt ngưỡng.
-- `fixedLambda` chỉ có tác dụng trong chế độ fixed. Đổi λ có thể không làm thay đổi hành động.
-- `maxPods` giới hạn số pod và cũng là mẫu số của chi phí tài nguyên trong hàm thưởng.
-- `serviceMs` đổi thời gian xử lý của dịch vụ mẫu, làm Kubernetes thay pod khi nâng cấp. Việc thay pod do đổi cấu hình khác với quyết định scale của agent.
-
-## Đọc log
-
-Mỗi dòng là một đợt phát tải 4 giây rồi chờ phản hồi. RPS là tải đặt. p95 chỉ tính yêu cầu thành công. FAIL xuất hiện khi có lỗi hoặc p95 vượt ngưỡng. SUMMARY đếm riêng số đợt vượt ngưỡng và tổng yêu cầu lỗi. Cột proposal là đề xuất, còn READY trong kubectl cho biết số pod sẵn sàng.
-
-[Log tuần tự 0.2.0](results/0.2.0-sequential.txt) là nguồn cho bảng ở README. [Log 0.1.0](results/0.1.0-overlapping.txt) là số liệu trong đề xuất ban đầu, hai lượt chồng thời gian. Không gộp các lượt này.
-
-## Nếu gặp lỗi
-
-- Kiểm tra đúng cụm bằng `kubectl config current-context`. Nếu pod chưa Ready, xem `kubectl -n kuberl get events --sort-by=.metadata.creationTimestamp`.
-- Nếu lượt chạy bị ngắt, xác nhận không còn tiến trình phát tải trước khi đặt lại bằng `kubectl -n kuberl scale deploy/demo-api --replicas=1`.
-- Nếu sửa [mã Python](charts/kuberl/src), cần build lại image. Lệnh helm upgrade đơn thuần vẫn dùng mã trong image đã phát hành.
+Từ thư mục gốc, chạy `docker build -f charts/kuberl/src/Dockerfile -t kuberl-local:dev .`. Khi đổi web hoặc Python, build lại image và dùng tag mới. Chart không tự lấy mã từ GitHub. Thử bằng `node tests/web.cjs`, `python -m unittest discover -s tests` và `helm lint charts/kuberl`.

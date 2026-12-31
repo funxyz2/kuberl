@@ -1,0 +1,101 @@
+{
+  "phase": "done",
+  "busy": false,
+  "rows": [
+    [
+      {
+        "p": 52.7238672,
+        "errors": 0,
+        "dropped": 0,
+        "requests": 25,
+        "rate": 6,
+        "n": 1,
+        "next": 1
+      },
+      {
+        "p": 1390.313099,
+        "errors": 0,
+        "dropped": 0,
+        "requests": 105,
+        "rate": 26,
+        "n": 1,
+        "next": 1
+      },
+      {
+        "p": 1322.7230901,
+        "errors": 0,
+        "dropped": 0,
+        "requests": 104,
+        "rate": 26,
+        "n": 1,
+        "next": 1
+      },
+      {
+        "p": 53.23190875,
+        "errors": 0,
+        "dropped": 0,
+        "requests": 24,
+        "rate": 6,
+        "n": 1,
+        "next": 1
+      }
+    ],
+    [
+      {
+        "p": 53.2077818,
+        "errors": 0,
+        "dropped": 0,
+        "requests": 25,
+        "rate": 6,
+        "n": 1,
+        "next": 1
+      },
+      {
+        "p": 1333.5179552,
+        "errors": 0,
+        "dropped": 0,
+        "requests": 105,
+        "rate": 26,
+        "n": 1,
+        "next": 2
+      },
+      {
+        "p": 118.8036492,
+        "errors": 0,
+        "dropped": 0,
+        "requests": 105,
+        "rate": 26,
+        "n": 2,
+        "next": 1
+      },
+      {
+        "p": 52.7911274,
+        "errors": 0,
+        "dropped": 0,
+        "requests": 25,
+        "rate": 6,
+        "n": 1,
+        "next": 1
+      }
+    ]
+  ],
+  "params": {
+    "profile": "short",
+    "slo": 300,
+    "budget": 5,
+    "pods": 4,
+    "policy": "adaptive",
+    "weight": 1.0
+  },
+  "count": 4,
+  "weight": 0.10833333333333334,
+  "index": 3,
+  "rate": 6,
+  "ready": 1,
+  "mode": "adaptive",
+  "max": 4,
+  "delay": 50,
+  "slo": 300,
+  "budget": 5.0,
+  "fixed": 1
+}

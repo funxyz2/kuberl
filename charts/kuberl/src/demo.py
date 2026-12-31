@@ -20,10 +20,10 @@ budget = float(cfg["budgetPercent"]) / 100
 mode = cfg["mode"]
 rates = (6, 26, 38)
 
-def train():
+def train(slo=slo, budget=budget, mode=mode, limit=limit, rates=rates, weight0=None):
     # Tabular Q on stationary load segments, with noisy queue-delay estimates.
     rng = random.Random(42)
-    weight = float(cfg["fixedLambda"]) if mode == "fixed" else 1.
+    weight = float(cfg["fixedLambda"] if weight0 is None else weight0) if mode == "fixed" else 1.
     q = {(r,n): {a:0. for a in (0,1,-1) if 1 <= n+a <= limit}
          for r in rates for n in range(1,limit+1)}
     for epoch in range(500):
@@ -46,10 +46,11 @@ def train():
             weight = min(20,max(.05,weight+.5*(bad/60-budget)))
     return weight,{k:max(v,key=v.get) for k,v in q.items()}
 
-def scale(n=None):
+def scale(n=None, ready=False):
     root = Path("/var/run/secrets/kubernetes.io/serviceaccount")
     ns = (root/"namespace").read_text().strip()
     url = f"https://kubernetes.default.svc/apis/apps/v1/namespaces/{ns}/deployments/{target}/scale"
+    if ready: url = url.removesuffix("/scale")
     req = urllib.request.Request(url,headers={
         "Authorization":"Bearer "+(root/"token").read_text().strip(),
         "Content-Type":"application/merge-patch+json"})
@@ -57,7 +58,8 @@ def scale(n=None):
         req.method = "PATCH"
         req.data = json.dumps({"spec":{"replicas":n}}).encode()
     with urllib.request.urlopen(req,context=ssl.create_default_context(cafile=str(root/"ca.crt")),timeout=5) as res:
-        return json.load(res)["spec"]["replicas"]
+        data = json.load(res)
+        return data['status'].get('readyReplicas',0) if ready else data['spec']['replicas']
 
 def request():
     conn = http.client.HTTPConnection(target,8000,timeout=3)

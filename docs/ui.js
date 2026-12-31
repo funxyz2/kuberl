@@ -1,95 +1,210 @@
-const $=id=>document.getElementById(id), num=id=>+$(id).value
-const fmt=x=>x.toLocaleString('vi-VN',{maximumFractionDigits:1})
-const colors=['#788ba4','#cb6817','#008775','#7653c9']
-const profiles=[[6,16,26,38,26,6],[6,6,48,6,6,6],[6,38,16,6,38,6]]
-let real=false,rows,names,c,selected,hidden=new Set(),csv
-function refresh(){
- c={ms:num('ms'),epochs:num('epochs'),budget:parseFloat($('budget').value)/100,slo:num('slo'),transfer:!!num('transfer'),weight:num('fixed')}
- $('v').textContent=c.slo+' ms'
- $('a').hidden=$('advanced').hidden=$('d').hidden=real
- $('note').hidden=!real
- $('sim').classList.toggle('active',!real)
- $('real').classList.toggle('active',real)
- $('title').textContent=real?'Khi chạy trên cụm thật':'Có nên bật tự động co giãn?'
- $('head').textContent=real?'Đối chiếu hai lượt đo':'Đánh giá trước khi bật'
- $('intro').textContent=real?'Xem lại hai lượt thử trên k3d. Đây là dữ liệu đã lưu của phiên bản 0.2.0.':'Chọn dịch vụ và mục tiêu để so sánh các chính sách trên cùng một chuỗi tải.'
- $('badge').textContent=real?'LOG K3D':'MÔ PHỎNG'
- $('ctitle').innerHTML=real?'Ngưỡng đánh giá':'<i>C</i> Đặt mục tiêu'
- if(real){
-   rows=recorded;names=['Giữ 1 pod','KubeRL'];selected=1
- }else{
-   const rates=num('traffic')===3?recorded[0].map(x=>x.rate):profiles[num('traffic')].flatMap(x=>Array(10).fill(x))
-   const result=Lab.run(c,rates)
-   rows=result.rows;selected=2
-   names=['Giữ 1 pod','Cố định λ = '+fmt(c.weight),'Tự chỉnh · '+(c.transfer?'học tiếp':'từ đầu'),'Tự chỉnh · '+(c.transfer?'từ đầu':'học tiếp')]
-   $('source').textContent=(c.transfer?'Khởi tạo từ bảng Q đã học 500 lượt trên API 50 ms.':'Bắt đầu với bảng Q trống.')+' Mỗi lượt gồm 60 quyết định mô phỏng.'
-   $('lambda').textContent='λ tự chỉnh từ 1 đến '+result.history.at(-1).toFixed(2)+' sau '+c.epochs+' lượt. Khi tỷ lệ đợt chậm vượt mục tiêu, mức phạt tăng.'
+const $=id=>document.getElementById(id),num=id=>Number($(id).value)
+const fmt=n=>n.toLocaleString('vi-VN',{maximumFractionDigits:1})
+const select=(id,title,opts,init)=>'<label>'+title+'<select id="'+id+'">'+opts.map(([v,t])=>'<option value="'+v+'" '+(v===init?'selected':'')+'>'+t+'</option>').join('')+'</select></label>'
+const step=(i,t)=>'<h2><i>'+i+'</i>'+t+'</h2>'
+const tones=['#7eb6ff','#ffad58','#5edbb0','#bf97ff']
+const local=['localhost','127.0.0.1'].includes(location.hostname)
+let route,live,session=0,timer,model,off,first,wasBusy,dirty
+const config=()=>({profile:$('profile')?.value??'log',slo:num('slo'),budget:num('budget'),weight:num('weight'),pods:live?num('pods'):4,policy:live?$('policy').value:'adaptive'})
+function openPage(){
+ clearTimeout(timer);session++;model=null;first=true;wasBusy=false;dirty=false
+ route=location.hash.slice(1)||'lab'
+ live=route==='live'
+ document.querySelectorAll('nav a:not(.brand)').forEach(a=>a.classList.toggle('active',a.hash==='#'+route))
+ window.scrollTo(0,0)
+ if(['guide','architecture'].includes(route)){
+  $('app').innerHTML=route==='guide'?guide:architecture
+  document.querySelectorAll('.cmd button').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.previousSibling.textContent);b.textContent='Đã chép'}catch{b.textContent='Chọn lệnh để chép'}})
+  return
  }
+ const archive=route==='record'
+ off=new Set(!live&&!archive?[3]:[])
+ const controls=archive?'<section><h2>Log k3d · 0.2.0</h2><p>Hai lượt chạy tuần tự trên HTTP mẫu, trước phiên bản FastAPI và k6. Thay ngưỡng để đọc lại số đo.</p><a href="https://github.com/funxyz2/kuberl/blob/main/results/0.2.0-sequential.txt">Log gốc ↗</a></section>':
+ '<section>'+step(1,live?'Chọn kịch bản':'Chọn workload')+
+ (live?select('profile','Tải k6',[['rise','Tăng dần · 7 cửa sổ'],['burst','Đột biến · 6 cửa sổ'],['short','Nhanh · 4 cửa sổ']])+'<p id="service">FastAPI mẫu · mỗi cửa sổ phát tải 4 giây.</p>':
+ select('ms','Dịch vụ mô phỏng',[[60,'Giỏ hàng · 60 ms'],[40,'Tìm kiếm · 40 ms'],[70,'Thanh toán · 70 ms']])+
+ select('profile','Lưu lượng',[['rise','Tăng dần'],['burst','Tăng đột biến'],['double','Hai lần cao điểm'],['log','Phát lại RPS từ log k3d']])+
+ select('transfer','Khởi tạo Q-table',[[1,'Học tiếp từ API mẫu'],[0,'Học từ đầu']])+
+ select('epochs','Lượt học trên dịch vụ mới',[20,60,200,500].map(n=>[n,n]),60)+
+ '<p>Mô phỏng với MDP đặt trước. Mục tiêu sau này là để KubeRL tự chọn tham số MDP từ workload thật.</p>')+'</section>'
+ $('app').innerHTML=`<div class="row hero"><div><h1>${live?'Thử tải trên Kubernetes':archive?'Xem lại số đo k3d':'So sánh Policy'}</h1><p>${live?'k6 chạy lần lượt trên một pod và trên dịch vụ do KubeRL điều khiển.':archive?'Dữ liệu đã lưu, không phát tải mới.':'Tìm cách giữ độ trễ trong giới hạn với ít pod hơn.'}</p></div>
+ <div><a href="#guide">Hướng dẫn</a> &nbsp; <button id="reset">↻ Đặt lại</button></div></div>
+ <div class="layout"><aside>${controls}<section>${archive?'<h2>Ngưỡng đánh giá</h2>':step(2,'Đặt mục tiêu')}
+ <label>p95 tối đa <output id="v"></output><input id="slo" type="range" min="100" max="800" step="1" value="300"></label>
+ ${select('budget','Tỷ lệ cửa sổ được vượt ngưỡng',[0,5,10,20].map(x=>[x,x+'%']),5)}
+ ${live?select('pods','Giới hạn pod',[[4,4]])+select('policy','Policy so với baseline',[['adaptive','Adaptive λ'],['fixed','Fixed λ']]):''}
+ <div id="fixedBox" ${archive?'hidden':''}>${select('weight','Fixed λ · hệ số phạt',[[.5,'0,5'],[1,'1'],[5,'5']],1)}</div>
+ <p id="hint"></p></section>
+ ${live?'<section><button class="primary" id="start" disabled>Sinh tải &amp; so sánh</button><p id="message"></p></section>':''}
+ <p><a href="#record">Xem log k3d đã lưu →</a></p></aside>
+ <article><section><div class="row">${step(3,'Đánh giá kết quả')}<span class="tag" id="badge">${live?'Đang kết nối…':archive?'Log k3d':'Mô phỏng'}</span></div>
+ <progress id="progress" hidden></progress><div id="status" aria-live="polite"></div>
+ <div id="cards"></div><div class="row"><h3>Hiệu năng theo thời gian</h3><select aria-label="Lọc RPS" id="filter"><option value="0">Tất cả mức tải</option></select></div>
+ <div class="legend" id="legend"></div><div id="plots"></div><p id="tip"></p></section>
+ <section><div class="row"><h2>So sánh với baseline</h2><button id="export" disabled>Tải CSV ↓</button></div>
+ <div class="scroll"><table id="table"></table></div><p id="explain"></p><details><summary>Cách tính</summary><p id="limits"></p></details></section></article></div>
+ <footer><a href="#architecture">Kiến trúc hệ thống →</a><a href="#guide">Cài đặt và sử dụng →</a></footer>`
+ $('reset').onclick=openPage
+ $('filter').onchange=draw
+ $('export').onclick=download
+ function changed(){
+  $('v').textContent=num('slo')+' ms'
+  if(live){
+   $('fixedBox').hidden=$('policy').value!=='fixed'
+   dirty=true
+   if(model)$('hint').textContent='Cấu hình mới áp dụng ở lần chạy tiếp theo.'
+  }else simulate(archive)
+ }
+ document.querySelectorAll('aside select,aside input').forEach(e=>e.oninput=changed)
+ changed()
+ if(live){
+  $('start').onclick=trigger
+  $('plots').innerHTML='<div class="empty">Chưa có số đo trực tiếp</div>'
+  if(local)poll(session)
+  else disconnected()
+ }
+}
+function simulate(archive){
+ const c=config()
+ if(archive){
+  model={rows:recorded,names:['Baseline','KubeRL'],c,chosen:1}
+ }else{
+  Object.assign(c,{ms:num('ms'),epochs:num('epochs'),transfer:!!num('transfer')})
+  const rates=c.profile==='log'?recorded[0].map(x=>x.rate):({rise:[6,16,26,38,26,6],burst:[6,6,48,6,6,6],double:[6,38,16,6,38,6]})[c.profile].flatMap(x=>Array(10).fill(x))
+  const result=Lab.run({...c,budget:c.budget/100},rates)
+  model={rows:result.rows,c,chosen:2,names:['Baseline · 1 pod','Fixed λ = '+fmt(c.weight),'Adaptive · '+(c.transfer?'học tiếp':'từ đầu'),'Adaptive · '+(c.transfer?'từ đầu':'học tiếp')]}
+  $('hint').textContent='Adaptive λ thay đổi từ 1 đến '+fmt(result.history.at(-1))+' sau '+c.epochs+' lượt học.'
+ }
+ update()
+}
+function update(){
+ const {rows,names}=model
  const old=num('filter')
- $('filter').innerHTML='<option value="0">Tất cả mức tải</option>'+[...new Set(rows[0].map(x=>x.rate))].sort((a,b)=>a-b).map(r=>'<option value="'+r+'">'+r+' yêu cầu/s</option>').join('')
+ $('filter').innerHTML='<option value="0">Tất cả mức tải</option>'+[...new Set(rows[0].map(x=>x.rate))].sort((a,b)=>a-b).map(r=>'<option value="'+r+'">'+r+' RPS</option>').join('')
  if(rows[0].some(x=>x.rate===old))$('filter').value=old
- $('legend').innerHTML=names.map((n,i)=>'<label><input style="accent-color:'+color(i)+'" type="checkbox" '+(hidden.has(i)?'':'checked')+'>'+n+'</label>').join('')
+ $('legend').innerHTML=names.map((n,i)=>'<label><input style="accent-color:'+color(i)+'" type="checkbox" '+(off.has(i)?'':'checked')+'>'+n+'</label>').join('')
  $('legend').querySelectorAll('input').forEach((el,i)=>el.onchange=()=>{
-   if(!el.checked&&hidden.size===rows.length-1){el.checked=true;return}
-   el.checked?hidden.delete(i):hidden.add(i);draw()
+   if(!el.checked&&off.size===rows.length-1){el.checked=true;return}
+   el.checked?off.delete(i):off.add(i);draw()
  })
  draw()
 }
-function color(i){return real&&i===1?colors[2]:colors[i]}
+function color(i){return model.chosen===1&&i===1?tones[2]:tones[i]}
 function draw(){
- const indexes=rows[0].map((_,i)=>i).filter(i=>!num('filter')||rows[0][i].rate===num('filter'))
- const series=rows.map(r=>indexes.map(i=>r[i]))
- const sum=series.map(r=>({...Lab.stats(r,c.slo),errors:r.reduce((s,x)=>s+(x.errors||0),0)}))
- const a=sum[selected],count=indexes.length, ok=a.ratio<=c.budget
- const goal=ok?'Đạt mục tiêu theo tỷ lệ đợt':'Vượt ngân sách độ trễ'
- $('verdict').className=ok?'':'warn'
- $('verdict').textContent=names[selected]+' · '+goal+'. '+a.late+'/'+count+' đợt chậm, cho phép '+Math.floor(count*c.budget+1e-9)+'.'+(num('filter')?' Chỉ tính mức tải đang lọc.':'')
- $('cost').textContent=real?'Yêu cầu lỗi':'Pod-phút'
- $('cards').innerHTML=[['Tỷ lệ đợt chậm',fmt(a.ratio*100)+'%'],['p95 cao nhất',fmt(a.peak)+' ms'],[real?'Yêu cầu lỗi':'Pod-phút',real?a.errors:fmt(a.cost)]].map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')
- $('rows').innerHTML=sum.map((x,i)=>'<tr style="'+(i===selected?'background:#edf9f5;font-weight:600':'')+'"><td><span style="color:'+color(i)+'">●</span> '+names[i]+'</td><td>'+x.late+'/'+count+'</td><td>'+(real?x.errors:fmt(x.cost))+'</td><td>'+(x.ratio<=c.budget?'Đạt':'Chưa đạt')+'</td></tr>').join('')
- const other=sum[3]
- const mae=real?series[1].reduce((s,x)=>s+Math.abs(x.p-Lab.latency(x.rate,50,x.n)),0)/count:0
- $('explain').textContent=real?'Với cùng tải và số pod yêu cầu trong log KubeRL, sai số tuyệt đối trung bình của mô hình web là '+fmt(mae)+' ms. Đây là kiểm tra mô hình trên hành động đã xảy ra.':'Cùng '+c.epochs+' lượt học đích, học tiếp có '+(c.transfer?a:other).late+' đợt chậm, học từ đầu có '+(c.transfer?other:a).late+'. So sánh pod-phút khi cả hai đạt mục tiêu. Một seed chưa đủ để kết luận cách nào học nhanh hơn.'
- $('limits').textContent=real?'p95 chỉ tính phản hồi thành công. Số lỗi được báo riêng. Mô hình web dùng số pod yêu cầu, chưa tính thời gian chờ pod sẵn sàng. Chính sách đã chạy trên k3d khác chính sách web.':'Mỗi đợt dài 4 giây. p95 ước lượng = thời gian xử lý / max(0,01; 1 − mức sử dụng), giới hạn 3.000 ms. Mô hình chưa tính lỗi, thời gian khởi động hay độ bất định. Agent chọn tăng, giữ hoặc giảm một pod cho đợt sau. Hai nhánh λ dùng cùng khởi tạo. Bảng nguồn học với SLO đang chọn, trạng thái chuẩn hóa theo tải × thời gian xử lý. Seed 42. Phát lại tải k3d chỉ dùng chuỗi RPS. Kết quả chưa đủ để tự động bật trên dịch vụ thật.'
- csv=['policy,window,rps,pods,p95_ms,errors,slo_ms,budget,mode,service_ms,epochs,fixed_lambda',...series.flatMap((r,i)=>r.map((x,j)=>['"'+names[i]+'"',indexes[j]+1,x.rate,x.n,x.p.toFixed(2),x.errors??'',c.slo,c.budget,real?'recorded':'simulation',real?50:c.ms,real?'':c.epochs,real?'':c.weight].join(',')))].join('\n')
- plot(series,indexes)
+ if(!model)return
+ const {rows,names,c,chosen}=model
+ const ix=rows[0].map((_,i)=>i).filter(i=>!num('filter')||rows[0][i].rate===num('filter'))
+ const series=rows.map(r=>ix.map(i=>r[i]).filter(Boolean))
+ const stats=series.map(r=>r.length?{...Lab.stats(r,c.slo),errors:r.reduce((s,x)=>s+(x.errors||0),0),drop:r.reduce((s,x)=>s+(x.dropped||0),0)}:null)
+ const active=stats[chosen]?chosen:0,a=stats[active],n=series[active].length
+ if(!a)return
+ const ok=a.ratio<=c.budget/100,partial=live&&model.phase!=='done'
+ const measured=chosen===1
+ $('status').className=ok?'':'warn'
+ $('status').textContent=names[active]+' · '+(partial?'Tạm tính':ok?'Đạt mục tiêu p95':'Chưa đạt mục tiêu p95')+' · '+a.late+'/'+n+' cửa sổ vượt '+c.slo+' ms, cho phép '+Math.floor(n*c.budget/100)+'.'+(num('filter')?' Đã lọc theo tải.':'')
+ const card=[['Vượt ngưỡng p95',fmt(a.ratio*100)+'%',ok?tones[2]:tones[1]],['p95 cao nhất',fmt(a.peak)+' ms',tones[0]],measured?['Yêu cầu lỗi',a.errors,a.errors?tones[1]:tones[2]]:['Pod-phút',fmt(a.cost),tones[3]]]
+ $('cards').innerHTML=card.map(([k,v,t])=>'<div style="--tone:'+t+'">'+k+'<b>'+v+'</b></div>').join('')
+ $('table').innerHTML='<thead><tr><th>Policy</th><th>Vượt ngưỡng p95</th><th>'+(measured?'Lỗi':'Pod-phút')+'</th>'+(live?'<th>k6 bỏ lỡ</th>':'')+'<th>Mục tiêu p95</th></tr></thead><tbody>'+stats.map((s,i)=>'<tr><td style="color:'+color(i)+'">'+names[i]+'</td>'+(s?'<td>'+s.late+'/'+series[i].length+'</td><td>'+(measured?s.errors:fmt(s.cost))+'</td>'+(live?'<td>'+s.drop+'</td>':'')+'<td>'+(partial?'Đang đo hoặc dừng sớm':s.ratio<=c.budget/100?'Đạt':'Vượt ngưỡng')+'</td>':'<td colspan="4">Chờ dữ liệu</td>')+'</tr>').join('')+'</tbody>'
+ $('explain').textContent=live?'So sánh khi cả hai lượt hoàn tất. Số pod là số Ready trước lúc k6 phát tải. Mục tiêu p95 không bao gồm lỗi hay lượt k6 bỏ lỡ.':measured?'Sai số tuyệt đối trung bình của mô hình so với p95 KubeRL đã đo là '+fmt(series[1].reduce((s,x)=>s+Math.abs(x.p-Lab.latency(x.rate,50,x.n)),0)/n)+' ms.':'Cùng '+c.epochs+' lượt học, học tiếp vượt ngưỡng '+stats[c.transfer?2:3].late+' lần, học từ đầu '+stats[c.transfer?3:2].late+' lần. So pod-phút khi cả hai cùng đạt.'
+ $('limits').textContent=live?'k6 đo p95 thời gian HTTP trên mỗi cửa sổ phát tải 4 giây, kể cả yêu cầu lỗi. Runner chờ pod Ready giữa các lần đo. Thời gian chờ không nằm trong biểu đồ.':measured?'Log cũ chỉ tính p95 trên yêu cầu thành công. Sai số dùng đúng số pod yêu cầu đã ghi, không dự báo hành động chưa thử.':'Mỗi cửa sổ dài 4 giây. Mô hình hàng đợi giới hạn p95 ở 3.000 ms, chưa tính lỗi và thời gian khởi động. Q-table nguồn học 500 lượt với API 50 ms. Hai Policy dùng cùng khởi tạo. Một seed chưa chứng minh khả năng thích nghi.'
+ $('export').disabled=false
+ plot(series,ix,c.slo)
 }
-function plot(series,indexes){
- const W=Math.max(350,$('plots').clientWidth),left=48,w=W-left-12
- const X=i=>left+w*(i+.5)/indexes.length
- let out='<svg viewBox="0 0 '+W+' 330" role="img" aria-label="Tải, độ trễ và số pod theo đợt">'
+function plot(series,ix,slo){
+ const W=Math.max(300,$('plots').clientWidth),w=W-57,dx=w/ix.length,X=i=>49+dx*(i+.5)
+ const shown=series.map((_,i)=>i).filter(i=>!off.has(i)).sort((a,b)=>(a===model.chosen)-(b===model.chosen))
  const line=(x,y,x2,y2,stroke,attr='')=>'<line x1="'+x+'" y1="'+y+'" x2="'+x2+'" y2="'+y2+'" stroke="'+stroke+'" '+attr+'/>'
  const label=(x,y,t)=>'<text x="'+x+'" y="'+y+'">'+t+'</text>'
- const shown=series.map((_,i)=>i).filter(i=>!hidden.has(i)).sort((a,b)=>(a===selected)-(b===selected))
- for(const [field,name,top,height,max] of [['rate','Yêu cầu / giây',21,47,Math.max(...series[0].map(x=>x.rate))],['p','Độ trễ p95 · ms',99,110,Math.ceil(Math.max(c.slo,...shown.flatMap(i=>series[i].map(x=>x.p)))/100)*100],['n','Số pod',244,59,4]]){
-   const Y=v=>top+height-height*v/max
-   out+=label(0,top-8,name)
-   for(const t of [0,max])out+=line(left,Y(t),W-6,Y(t),'#dce6ef')+label(0,Y(t)+4,t)
-   if(field==='rate'){
-     series[0].forEach((x,i)=>{const bw=w/indexes.length*.82;out+='<rect x="'+(X(i)-bw/2)+'" width="'+bw+'" y="'+Y(x.rate)+'" height="'+(Y(0)-Y(x.rate))+'" fill="#8eb6e3" rx="2"/>'})
-     continue
-   }
-   if(field==='p')out+=line(left,Y(c.slo),W-6,Y(c.slo),'#d14b4b','stroke-dasharray="5 4"')
-   for(const i of shown){
-     const path=series[i].map((x,j)=>(j?'H':'M')+(X(j)-w/indexes.length/2)+(j?'V':' ')+Y(x[field])+'H'+(X(j)+w/indexes.length/2)).join('')
-     out+='<path d="'+path+'" stroke="'+color(i)+'" stroke-width="'+(i===selected?2.8:2)+'" fill="none"/>'
-   }
+ let svg='<svg viewBox="0 0 '+W+' 338" role="img" aria-label="RPS, p95 và pod theo cửa sổ đo">'
+ for(const [k,title,t,h,min] of [['rate','Lưu lượng mục tiêu · RPS',24,44,1],['p','Độ trễ p95 · ms',104,103,slo],['n','Pod',245,61,2]]){
+  const max=Math.ceil(Math.max(min, ...(k==='rate'?series:shown.map(i=>series[i])).flatMap(r=>r.map(v=>v[k]))))
+  const Y=v=>t+h-h*v/max
+  svg+=label(0,t-10,title)
+  for(const tick of [0,max/2,max])svg+=line(48,Y(tick),W-6,Y(tick),'#343b48')+label(0,Y(tick)+4,fmt(tick))
+  if(k==='rate'){
+    series[0].forEach((v,i)=>svg+='<rect x="'+(X(i)-dx*.41)+'" width="'+dx*.82+'" y="'+Y(v.rate)+'" height="'+(Y(0)-Y(v.rate))+'" rx="2" fill="#4578ae"/>')
+    continue
+  }
+  for(const i of shown){
+    if(!series[i].length)continue
+    const path=series[i].map((v,j)=>(j?'H':'M')+(X(j)-dx/2)+(j?'V':' ')+Y(v[k])+'H'+(X(j)+dx/2)).join('')
+    svg+='<path d="'+path+'" stroke="'+color(i)+'" stroke-width="2.5" stroke-linejoin="round" fill="none"/>'
+  }
+  if(k==='p')svg+=line(48,Y(slo),W-6,Y(slo),'#ff727b','stroke-dasharray="5 4"')
  }
- indexes.forEach((n,i)=>{if(i%Math.ceil(indexes.length/(W/52))===0)out+=label(X(i)-4,324,n+1)})
- $('plots').innerHTML=out+line(0,20,0,304,'#334c65','id="cursor" visibility="hidden"')+'</svg>'
- $('hover').textContent='Trục ngang là số thứ tự đợt. Nét đỏ là ngưỡng p95. Chạm biểu đồ để xem chi tiết.'
+ ix.forEach((n,i)=>{if(i%Math.ceil(ix.length/(W/48))===0)svg+=label(X(i)-4,329,n+1)})
+ $('plots').innerHTML=svg+line(0,18,0,307,'#ddd','id="cursor" visibility="hidden"')+'</svg>'
+ $('tip').textContent='Trục ngang: cửa sổ đo · Nét đỏ: ngưỡng p95 · Chạm biểu đồ để xem chi tiết.'
  $('plots').onpointermove=$('plots').onpointerdown=e=>{
-    const j=Math.max(0,Math.min(indexes.length-1,Math.floor((e.clientX-$('plots').getBoundingClientRect().left-left)/w*indexes.length)))
+    const j=Math.max(0,Math.min(ix.length-1,Math.floor((e.clientX-$('plots').getBoundingClientRect().left-49)/dx)))
     $('cursor').setAttribute('transform','translate('+X(j)+' 0)');$('cursor').setAttribute('visibility','visible')
-    $('hover').textContent='Đợt '+(indexes[j]+1)+' · '+series[0][j].rate+' yêu cầu/s · '+shown.map(i=>names[i]+': '+fmt(series[i][j].p)+' ms, '+series[i][j].n+' pod').join(' · ')
+    $('tip').textContent='#'+(ix[j]+1)+' · '+series[0][j].rate+' RPS · '+shown.filter(i=>series[i][j]).map(i=>model.names[i]+' '+fmt(series[i][j].p)+' ms / '+series[i][j].n+' pod').join(' · ')
  }
 }
-for(const id of ['ms','traffic','transfer','epochs','budget','fixed','slo'])$(id).oninput=refresh
-$('filter').onchange=draw
-$('export').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv'}));a.download=real?'kuberl-k3d.csv':'kuberl-simulation.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)}
-function switchView(value){real=value;hidden=new Set(real?[]:[3]);$('filter').value='0';refresh()}
-$('real').onclick=()=>switchView(true)
-$('sim').onclick=()=>switchView(false)
-$('reset').onclick=()=>{for(const el of document.querySelectorAll('aside select'))el.selectedIndex=[...el.options].findIndex(o=>o.defaultSelected)>=0?[...el.options].findIndex(o=>o.defaultSelected):0;$('slo').value=300;switchView(real)}
-window.onresize=draw
-switchView(false)
+function download(){
+ const {rows,c,names}=model
+ const lines=['policy,window,rps,pods,p95_ms,errors,dropped,requests,slo_ms,budget_percent,source,settings']
+ rows.forEach((r,i)=>r.forEach((x,j)=>{
+  if(!num('filter')||x.rate===num('filter'))lines.push(['"'+names[i]+'"',j+1,x.rate,x.n,x.p,x.errors??'',x.dropped??'',x.requests??'',c.slo,c.budget,route,'"'+JSON.stringify(c).replaceAll('"','""')+'"'].join(','))
+ }))
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+lines.join('\n')],{type:'text/csv'}));a.download='kuberl-'+route+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)
+}
+function disconnected(){
+ $('badge').textContent='Chưa kết nối'
+ $('status').innerHTML='Mở giao diện trong bản Helm để chạy k6. <a href="#guide">Hướng dẫn cài đặt →</a>'
+ $('start').disabled=true
+ $('message').innerHTML='<a href="#lab">Thử bằng mô phỏng →</a>'
+}
+async function trigger(){
+ const id=session
+ $('start').disabled=true
+ try{
+ const res=await fetch(wasBusy?'/api/stop':'/api/start',{method:'POST',headers:{'Content-Type':'application/json','X-KubeRL':'run'},body:JSON.stringify(config())})
+ if(!res.ok)throw Error('HTTP '+res.status)
+ if(session!==id)return
+ if(!wasBusy){model=null;dirty=false;$('cards').innerHTML=$('table').innerHTML=$('legend').innerHTML=$('tip').innerHTML=$('explain').innerHTML=$('limits').innerHTML='';$('plots').textContent='Chờ kết quả k6…';$('export').disabled=true;$('filter').value='0'}
+ $('message').textContent=wasBusy?'Đang dừng sau cửa sổ hiện tại…':'Đang khởi tạo…'
+ }catch(e){if(id===session){$('message').textContent='Không gửi được lệnh. '+e.message;$('start').disabled=false}}
+}
+async function poll(id){
+ try{
+ const res=await fetch('/api/status',{cache:'no-store'})
+ if(!res.ok)throw Error()
+ const s=await res.json()
+ if(session!==id)return
+ if(first){
+  $('pods').innerHTML=Array.from({length:s.max},(_,i)=>'<option>'+(i+1)+'</option>').join('')
+  const defaults=s.params||{slo:Math.min(800,Math.max(100,s.slo)),budget:s.budget,pods:s.max,policy:s.mode==='fixed'?'fixed':'adaptive',weight:s.fixed,profile:'rise'}
+  for(const [k,v] of Object.entries(defaults)){
+    if($(k).tagName==='SELECT'&&![...$(k).options].some(o=>o.value===String(v)))$(k).add(new Option(v+(k==='budget'?'%':''),v))
+    $(k).value=v
+  }
+  $('v').textContent=num('slo')+' ms'
+  $('fixedBox').hidden=$('policy').value!=='fixed'
+  $('service').textContent='FastAPI · '+s.delay+' ms / yêu cầu · k6 phát tải 4 giây mỗi cửa sổ.'
+  first=false;dirty=false
+ }
+ const phase={idle:'Sẵn sàng',init:'Học Policy',baseline:'Đo baseline',policy:'Đo KubeRL',restore:'Đưa về 1 pod',done:'Hoàn tất',stopped:'Đã dừng',error:'Lỗi · kiểm tra runner'}[s.phase]
+ $('badge').textContent=phase
+ $('start').textContent=s.busy?'Dừng thử nghiệm':'Sinh tải & so sánh'
+ $('start').disabled=s.mode==='observe'
+ $('reset').disabled=s.busy
+ document.querySelectorAll('aside input,aside select').forEach(e=>e.disabled=s.busy)
+ if(s.mode==='observe')$('message').innerHTML='Chỉ quan sát. <a href="#guide">Cài mode=adaptive để thử tải.</a>'
+ else $('message').textContent=s.busy?phase+(s.rate?' · '+s.rate+' RPS · '+s.ready+' pod Ready':''):s.phase==='error'?'Kiểm tra pod, quyền scale và số replica ban đầu.':s.phase==='done'?'Đã hoàn tất hai lượt.':s.phase==='stopped'?'Đã dừng.':'Chỉ thay đổi pod FastAPI mẫu.'
+ const completed=s.rows[0].length+s.rows[1].length
+ $('progress').hidden=!s.busy
+ $('progress').max=2*(s.count||1);$('progress').value=completed
+ if(!completed)$('status').textContent=s.busy?'Đang đo trên cluster…':'Chọn kịch bản để bắt đầu.'
+ if(!dirty&&s.weight!=null)$('hint').textContent='λ sau huấn luyện: '+fmt(s.weight)
+ if(completed&&(!model||model.phase!==s.phase||model.completed!==completed)){
+   model={rows:s.rows,names:['Baseline · 1 pod','KubeRL · '+s.params.policy],c:{...s.params,ms:s.delay},chosen:1,phase:s.phase,completed}
+   update()
+ }
+ wasBusy=s.busy
+ }catch{if(session===id)disconnected()}
+ if(id===session)timer=setTimeout(()=>poll(id),1200)
+}
+window.onhashchange=openPage
+window.onresize=()=>{if(model)draw()}
+openPage()
