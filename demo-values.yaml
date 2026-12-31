@@ -1,7 +1,0 @@
-image: funxyz2/kuberl-demo:0.2.0
-serviceMs: 50
-sloMs: 300
-budgetPercent: 5
-maxPods: 4
-mode: adaptive # adaptive, fixed, observe
-fixedLambda: 1

@@ -52,7 +52,7 @@
 
 ## Tái lập
 
-Từ thư mục gốc, dùng Python 3.11+. Kiểm tra và xuất lại CSV của lượt đã lưu mà không cần cluster:
+Từ thư mục experiments/fastapi, dùng Python 3.11+. Kiểm tra và xuất lại CSV của lượt đã lưu mà không cần cluster:
 
 ```powershell
 python -B export_episode.py
@@ -64,7 +64,7 @@ python -B export_episode.py
 Rename-Item episode01 episode01-reference
 python -B -u collect.py
 python -B export_episode.py
-kubectl --kubeconfig .local/config get deploy kuberl-api
+kubectl --kubeconfig ../../.local/config get deploy kuberl-api
 ```
 
 Script từ chối ghi đè thư mục đã có dữ liệu. Khi kết thúc, kiểm tra Deployment đã về 1 replica. Nếu bị ngắt, kiểm tra Job và Deployment trước khi chạy lại.

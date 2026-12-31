@@ -3,5 +3,5 @@ serviceMs: 50
 sloMs: 300
 budgetPercent: 5
 maxPods: 4
-mode: adaptive # adaptive, fixed, observe
+mode: observe # adaptive, fixed, observe
 fixedLambda: 1

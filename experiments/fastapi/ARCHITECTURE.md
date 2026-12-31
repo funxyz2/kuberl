@@ -26,6 +26,4 @@ Nguồn CPU và RAM giả định một worker, CPU limit theo m và RAM theo Mi
 3. Dùng đồng hồ monotonic để chờ mốc 30 giây tiếp theo, rồi gọi observe(). Nếu đọc lỗi, kiểm tra lại Deployment trước khi quyết định. Không tự động gửi lại action.
 4. Kết quả là State. Chưa có reward, reset hoặc điều kiện kết thúc tự động. Đây chưa phải Gymnasium Env.
 
-## Mục tiêu nghiên cứu tiếp theo
-
-Người vận hành khai báo ngưỡng p95 và tỷ lệ cửa sổ được phép vượt. So sánh trọng số phạt cố định với trọng số tự điều chỉnh trên cùng tải. Đánh giá tỷ lệ đạt mục tiêu rồi so pod-phút. Trước khi học, cần đo thời gian Ready, kiểm tra sai số khi đổi replica và lưu transition có timestamp.
+[Định hướng nghiên cứu của dự án](../../RESEARCH.md)

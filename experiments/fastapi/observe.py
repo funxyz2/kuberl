@@ -6,7 +6,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from urllib.parse import urlencode
 
-CONFIG = Path(__file__).parent / ".local" / "config"
+CONFIG = Path(__file__).resolve().parents[2] / ".local" / "config"
 
 
 @dataclass(frozen=True)

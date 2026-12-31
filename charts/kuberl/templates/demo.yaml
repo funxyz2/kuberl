@@ -15,7 +15,7 @@ rules:
   - apiGroups: ["apps"]
     resources: ["deployments/scale"]
     resourceNames: [{{ $name }}-api]
-    verbs: ["get", "patch"]
+    verbs: ["get"{{ if ne .Values.mode "observe" }}, "patch"{{ end }}]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding

@@ -1,19 +1,21 @@
-# KubeRL · Kubernetes autoscaling lab
+# Lab thu thập dữ liệu FastAPI
 
-Môi trường Python cho thí nghiệm học tăng cường trên Kubernetes. Mỗi 30 giây, chương trình có thể thay đổi số replica của một Deployment và đo phản hồi bằng Prometheus.
+Đây là thí nghiệm độc lập phục vụ nghiên cứu A và D. Các hành động được lập trình trước, không do agent chọn. Để chạy Q-learning, xem [demo Helm](../../README.md).
 
-[Kết quả bước 3.6 • 9 cấu hình tải và replica](EXPERIMENTS.md)
+Chạy mọi lệnh trong thư mục này. Thư mục cấu hình riêng vẫn nằm tại gốc repo và không đưa lên Git.
 
-[Bước 04 · Báo cáo tải biến động](DATASET.md) · [Dataset CSV](episode01/transitions.csv)
+```sh
+cd experiments/fastapi
+```
 
-**Tiến độ 04** · Đã kiểm thử trên k3d với FastAPI và k6. Demo chạy chuỗi hành động định trước. Bản Helm chạy Q-learning độc lập. Lab FastAPI này phục vụ thu thập dữ liệu và chưa tích hợp agent của chart.
+[Ma trận tải và replica](EXPERIMENTS.md) · [Dữ liệu chuyển trạng thái](DATASET.md) · [CSV](episode01/transitions.csv)
 
 ## Kiến trúc
 
 ```mermaid
 flowchart LR
   subgraph Host[Python]
-    Policy[Demo hoặc agent tương lai] -->|action| Env[environment.py]
+    Policy[Kịch bản cố định] -->|action| Env[environment.py]
     Env --> Obs[observe.py]
     Obs -->|State| Policy
   end
@@ -39,16 +41,16 @@ python -m unittest -v test_environment
 
 ## Dựng lab trên Windows
 
-Cần Docker Desktop chạy Linux containers, kubectl và [k3d v5.9.0](https://github.com/k3d-io/k3d/releases/tag/v5.9.0). Mở PowerShell tại thư mục repo. Đặt k3d-windows-amd64.exe đã kiểm tra checksum vào .local với tên k3d.exe. Chỉ tạo cluster nếu chưa có kuberl01.
+Cần Docker Desktop chạy Linux containers, kubectl và [k3d v5.9.0](https://github.com/k3d-io/k3d/releases/tag/v5.9.0). Mở PowerShell tại thư mục experiments/fastapi. Đặt k3d-windows-amd64.exe đã kiểm tra checksum vào ../../.local với tên k3d.exe. Chỉ tạo cluster nếu chưa có kuberl01.
 
 ```powershell
-New-Item -ItemType Directory -Force .local
-# Đặt k3d.exe vào .local trước khi chạy tiếp
-.\.local\k3d.exe cluster create kuberl01 --servers 1 --agents 0 --api-port 127.0.0.1:16551 --no-lb --k3s-arg '--disable=traefik@server:0' --kubeconfig-update-default=false --kubeconfig-switch-context=false
-.\.local\k3d.exe kubeconfig get kuberl01 | Set-Content -Encoding ascii .local/config
-$env:KUBECONFIG = "$PWD\.local\config"
+New-Item -ItemType Directory -Force ../../.local
+# Đặt k3d.exe vào ../../.local trước khi chạy tiếp
+../../.local/k3d.exe cluster create kuberl01 --servers 1 --agents 0 --api-port 127.0.0.1:16551 --no-lb --k3s-arg '--disable=traefik@server:0' --kubeconfig-update-default=false --kubeconfig-switch-context=false
+../../.local/k3d.exe kubeconfig get kuberl01 | Set-Content -Encoding ascii ../../.local/config
+$env:KUBECONFIG = "$PWD/../../.local/config"
 docker build -t kuberl-api:0.3 ./app
-.\.local\k3d.exe image import kuberl-api:0.3 -c kuberl01
+../../.local/k3d.exe image import kuberl-api:0.3 -c kuberl01
 kubectl apply -f k8s.yaml -f monitoring.yaml
 kubectl rollout status deployment/kuberl-api
 kubectl rollout status deployment/lab-prom
@@ -67,7 +69,7 @@ Sau khi pod k6 chạy có tải 60 giây, chạy ngay hai lệnh sau. Demo thay 
 
 ```powershell
 python observe.py
-python demo.py
+python scripted_steps.py
 ```
 
 ## Một lần chạy trên lab

@@ -33,12 +33,12 @@ k6 ghi nhận 15.592 request, không có HTTP request thất bại. 16 lượt b
 
 ## Tái lập
 
-Dựng lab theo [README](README.md), chờ 1 pod Ready, RPS bằng 0, không chạy k6 khác hoặc HPA. Từ thư mục repo, chạy PowerShell bên dưới. Script dùng context k3d-kuberl01 trong .local/config, thay đổi replica thật và cố gắng khôi phục về 1 khi kết thúc. Mỗi Job tự dọn sau một giờ.
+Dựng lab theo [README](README.md), chờ 1 pod Ready, RPS bằng 0, không chạy k6 khác hoặc HPA. Từ thư mục experiments/fastapi, chạy PowerShell bên dưới. Script dùng context k3d-kuberl01 trong ../../.local/config, thay đổi replica thật và cố gắng khôi phục về 1 khi kết thúc. Mỗi Job tự dọn sau một giờ.
 
 ```powershell
 if (Test-Path matrix.json) { Move-Item matrix.json ("matrix-" + (Get-Date -Format yyyyMMddHHmmss) + ".json") }
 python benchmark.py
-kubectl --kubeconfig .local/config get deployment kuberl-api
+kubectl --kubeconfig ../../.local/config get deployment kuberl-api
 ```
 
 [Script](benchmark.py) · [Dữ liệu 9 lượt gồm 8 biến quan sát và số liệu k6](matrix.json)

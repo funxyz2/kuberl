@@ -6,7 +6,7 @@ KubeRL nghiên cứu cách để đội vận hành **khai báo mục tiêu dị
 
 ## Ba trụ cột của sản phẩm
 
-| Khi đưa một dịch vụ mới vào hệ thống | KubeRL hướng tới điều gì? | Bản 0.2.0 đã làm được gì? |
+| Khi đưa một dịch vụ mới vào hệ thống | KubeRL hướng tới điều gì? | Demo hiện có gì? |
 |---|---|---|
 | **A · Thích nghi với workload mới** | Tận dụng kinh nghiệm từ dịch vụ trước để giảm số lần phải thử trên dịch vụ mới. | Huấn luyện lại trên mô phỏng mỗi lượt. Chưa chuyển chính sách giữa các dịch vụ. |
 | **C · Tự cấu hình hàm thưởng** | Đội vận hành đặt mục tiêu độ trễ, tài nguyên và tỷ lệ lỗi. Agent tự cân bằng các mục tiêu khi học. | Tự chỉnh mức phạt vi phạm độ trễ trong lúc học. Chi phí pod và đổi replica vẫn dùng hệ số định trước. Lỗi chỉ được ghi nhận. |
@@ -16,7 +16,7 @@ KubeRL nghiên cứu cách để đội vận hành **khai báo mục tiêu dị
 
 ## Trải nghiệm bản thử nghiệm
 
-[Chạy trên laptop](#tự-thử-trên-máy) · [Xem log](k3d-0.2.0.txt) · [Xem kiến trúc demo](#bên-trong-kuberl)
+[Chạy trên laptop](#tự-thử-trên-máy) · [Xem log](results/0.2.0-sequential.txt) · [Xem kiến trúc demo](#bên-trong-kuberl)
 
 Bạn sẽ phát cùng một chuỗi tải hai lần trên Kubernetes. Lần đầu dịch vụ chỉ có một bản chạy (pod). Lần sau, KubeRL được quyền thêm hoặc bớt pod. Bảng dưới cho thấy kết quả đo trên một máy.
 
@@ -26,13 +26,13 @@ Bạn sẽ phát cùng một chuỗi tải hai lần trên Kubernetes. Lần đ�
 | Yêu cầu lỗi trong cả lượt | 182 | **0** |
 | Đợt vượt 300 ms | 7/11 | **2/11** |
 
-*p95 bằng 114 ms nghĩa là 95% yêu cầu thành công nhận phản hồi trong 114 ms hoặc nhanh hơn. [Hai lượt đo mẫu](k3d-0.2.0.txt) chạy lần lượt trên cùng cụm với bản 0.2.0. Hai đợt vượt ngưỡng trên 11 đợt vẫn cao hơn ngân sách 5%. So sánh này minh họa tác động của việc cho phép tăng pod. Để đánh giá riêng C, cần so với agent cũng được phép tăng pod nhưng dùng mức phạt cố định.*
+*p95 bằng 114 ms nghĩa là 95% yêu cầu thành công nhận phản hồi trong 114 ms hoặc nhanh hơn. [Hai lượt đo mẫu](results/0.2.0-sequential.txt) chạy lần lượt trên cùng cụm với bản 0.2.0. Hai đợt vượt ngưỡng trên 11 đợt vẫn cao hơn ngân sách 5%. So sánh này minh họa tác động của việc cho phép tăng pod. Để đánh giá riêng C, cần so với agent cũng được phép tăng pod nhưng dùng mức phạt cố định.*
 
 ## Tự thử trên máy
 
 Cần [Docker](https://www.docker.com/products/docker-desktop/) đang chạy, [k3d](https://k3d.io/), [kubectl](https://kubernetes.io/docs/tasks/tools/) và [Helm](https://helm.sh/docs/intro/install/). Demo có sẵn ứng dụng và bộ sinh tải. Helm tải trực tiếp từ Docker Hub, không cần clone repo hay có tài khoản cloud.
 
-[Helm chart 0.2.0](https://hub.docker.com/r/funxyz2/kuberl) · [Image cho AMD64 và ARM64](https://hub.docker.com/r/funxyz2/kuberl-demo)
+[Helm chart 0.2.1](https://hub.docker.com/r/funxyz2/kuberl) · [Image 0.2.0 cho AMD64 và ARM64](https://hub.docker.com/r/funxyz2/kuberl-demo)
 
 ### 1 · Tạo cụm riêng
 
@@ -48,10 +48,10 @@ kubectl config current-context
 
 ### 2 · Chạy đối chứng với một pod
 
-Cài ở chế độ quan sát. KubeRL chỉ đề xuất số pod.
+Chart 0.2.1 mặc định chỉ quan sát. Runner được đọc số pod và ghi đề xuất, không được phép thay đổi số pod.
 
 ```sh
-helm upgrade --install demo oci://registry-1.docker.io/funxyz2/kuberl --version 0.2.0 -n kuberl --create-namespace --set mode=observe --wait
+helm upgrade --install demo oci://registry-1.docker.io/funxyz2/kuberl --version 0.2.1 -n kuberl --create-namespace --set mode=observe --wait
 ```
 
 Ở **terminal 1**, theo dõi cột READY. Giữ cửa sổ này mở.
@@ -71,7 +71,7 @@ kubectl -n kuberl exec deploy/demo-runner -- python -u demo.py
 Trong terminal 2, cho phép KubeRL điều chỉnh số pod của dịch vụ mẫu.
 
 ```sh
-helm upgrade demo oci://registry-1.docker.io/funxyz2/kuberl --version 0.2.0 -n kuberl --set mode=adaptive --wait
+helm upgrade demo oci://registry-1.docker.io/funxyz2/kuberl --version 0.2.1 -n kuberl --set mode=adaptive --wait
 ```
 
 Phát lại đúng chuỗi tải **6 → 26 → 38 → 6 yêu cầu/giây**.
@@ -87,7 +87,7 @@ kubectl -n kuberl exec deploy/demo-runner -- python -u demo.py
 Giữ nguyên chuỗi tải và quyền điều khiển. Lần này, đặt mức phạt λ bằng 1 trong suốt quá trình học.
 
 ```sh
-helm upgrade demo oci://registry-1.docker.io/funxyz2/kuberl --version 0.2.0 -n kuberl --set mode=fixed --set fixedLambda=1 --wait
+helm upgrade demo oci://registry-1.docker.io/funxyz2/kuberl --version 0.2.1 -n kuberl --set mode=fixed --set fixedLambda=1 --wait
 ```
 
 ```sh
@@ -102,7 +102,7 @@ So sánh dòng `trained lambda`, số pod đề xuất và `SUMMARY` với bư�
 
 KubeRL học trước trên mô hình mô phỏng. Khi chạy thử, chính sách dùng mức tải do bộ sinh tải đặt và số pod yêu cầu để quyết định. Độ trễ đo từ HTTP thật dùng để đánh giá. Demo chưa tự theo dõi ứng dụng bên ngoài.
 
-[Đổi cấu hình, thử λ cố định và xử lý lỗi](DEMO.md) · [Mã nguồn](charts/kuberl/src) · [Lab FastAPI và Prometheus](FASTAPI.md)
+[Cấu hình và xử lý lỗi](DEMO.md) · [Mã nguồn](charts/kuberl/src) · [Lab FastAPI và Prometheus](experiments/fastapi/README.md)
 
 ## Dọn dẹp
 
