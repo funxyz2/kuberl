@@ -1,24 +1,22 @@
-# KubeRL · Từ mục tiêu dịch vụ đến quyết định bật autoscaling
+# KubeRL · Có nên bật tự động co giãn cho dịch vụ mới?
 
-Đội vận hành muốn 95% yêu cầu phản hồi trong 300 ms và muốn giảm tài nguyên khi hết giờ cao điểm. Khi áp dụng học tăng cường (RL) cho một API mới, họ còn phải trả lời ba câu hỏi. **Cần bao nhiêu dữ liệu? Phải chỉnh những gì? Làm sao biết có nên bật tự động?**
+**[Mở ứng dụng web →](https://funxyz2.github.io/kuberl/)** &nbsp; · &nbsp; [Tải mã nguồn để mở offline](https://github.com/funxyz2/kuberl/archive/refs/heads/main.zip)
 
-KubeRL nghiên cứu cách để đội vận hành **khai báo mục tiêu dịch vụ và xem bằng chứng trước khi trao quyền điều chỉnh số pod cho agent**.
+Hãy thử làm người vận hành một giỏ hàng trước giờ mở bán. Bạn muốn khách ít phải chờ và tránh duy trì quá nhiều pod lúc vắng khách. KubeRL giúp bạn so sánh các lựa chọn trước khi cho phép hệ thống tự quyết định số pod.
 
-## Ba trụ cột của sản phẩm
+## Thử trong một phút
 
-| Khi đưa một dịch vụ mới vào hệ thống | KubeRL hướng tới điều gì? | Demo hiện có gì? |
-|---|---|---|
-| **A · Thích nghi với workload mới** | Tận dụng kinh nghiệm từ dịch vụ trước để giảm số lần phải thử trên dịch vụ mới. | Huấn luyện lại trên mô phỏng mỗi lượt. Chưa chuyển chính sách giữa các dịch vụ. |
-| **C · Tự cấu hình hàm thưởng** | Đội vận hành đặt mục tiêu độ trễ, tài nguyên và tỷ lệ lỗi. Agent tự cân bằng các mục tiêu khi học. | Tự chỉnh mức phạt vi phạm độ trễ trong lúc học. Chi phí pod và đổi replica vẫn dùng hệ số định trước. Lỗi chỉ được ghi nhận. |
-| **D · Đánh giá trước triển khai** | Dùng lịch sử tải để ước lượng hiệu quả, so với cách đang vận hành và chỉ ra khi nào dự báo thiếu tin cậy. | Chế độ `observe` ghi đề xuất khi giữ một pod. Muốn biết hiệu quả thực tế, cần chạy thêm một lượt có bật điều khiển trong lab. |
+1. **A · Dùng lại kinh nghiệm từ dịch vụ cũ.** Chọn **Giỏ hàng** và giữ 60 lượt học. Bật đường **Tự chỉnh · từ đầu** để so với **Tự chỉnh · học tiếp**. Cả hai có cùng thời gian xử lý và số lượt học trên dịch vụ mới. Chỉ nhánh học tiếp được dùng bảng quyết định đã học trên API mẫu.
+2. **C · Đặt mục tiêu.** Chọn p95 tối đa 300 ms và cho phép 5% số đợt vượt ngưỡng. Agent tăng hoặc giảm mức phạt trong lúc học. Thử hạ ngân sách xuống 0% và xem kết quả có đổi không.
+3. **D · Quyết định dựa trên kết quả.** Xem chính sách nào đạt mục tiêu trên toàn chuỗi, sau đó so pod-phút giữa các phương án đạt. Lọc theo mức tải để tìm lúc chậm. Nếu chưa có phương án đạt, hãy thử lại trước khi triển khai.
 
-**Trọng tâm khóa luận là C.** Khi đổi dịch vụ hoặc mục tiêu, liệu đội vận hành có thể thử ít cấu hình hơn mà vẫn đáp ứng độ trễ với lượng tài nguyên tương đương? [Xem cách nhóm dự kiến kiểm chứng cả ba hướng](RESEARCH.md).
+Mỗi thay đổi cập nhật ngay biểu đồ. Bạn có thể tải CSV hoặc mở tab **Kết quả k3d** để xem hai lượt đo thật đã lưu. Nếu đã tải ZIP, giải nén rồi mở `docs/index.html`.
 
-## Trải nghiệm bản thử nghiệm
+**Phạm vi thử nghiệm.** Web chạy mô phỏng ngay trong trình duyệt. A chuyển bảng Q giữa các dịch vụ giả lập có tốc độ khác nhau. C tự chỉnh mức phạt độ trễ, chưa tối ưu tỷ lệ lỗi. D phát lại chuỗi tải và kiểm tra sai số mô hình trên log có sẵn. Web không điều khiển cluster và không dự báo chính xác mọi ứng dụng. [Câu hỏi nghiên cứu và cách kiểm chứng](RESEARCH.md)
 
-[Chạy trên laptop](#tự-thử-trên-máy) · [Xem log](results/0.2.0-sequential.txt) · [Xem kiến trúc demo](#bên-trong-kuberl)
+## Kết quả đo trên Kubernetes
 
-Bạn sẽ phát cùng một chuỗi tải hai lần trên Kubernetes. Lần đầu dịch vụ chỉ có một bản chạy (pod). Lần sau, KubeRL được quyền thêm hoặc bớt pod. Bảng dưới cho thấy kết quả đo trên một máy.
+Bản Helm chạy một thử nghiệm riêng với API mẫu. Tab k3d hiển thị log của thử nghiệm này. Các thay đổi trên web không làm thay đổi số đo đã ghi.
 
 | Khi chạy trên k3d | Giữ 1 pod | Cho KubeRL điều chỉnh |
 |---|---:|---:|
@@ -29,6 +27,9 @@ Bạn sẽ phát cùng một chuỗi tải hai lần trên Kubernetes. Lần đ�
 *p95 bằng 114 ms nghĩa là 95% yêu cầu thành công nhận phản hồi trong 114 ms hoặc nhanh hơn. [Hai lượt đo mẫu](results/0.2.0-sequential.txt) chạy lần lượt trên cùng cụm với bản 0.2.0. Hai đợt vượt ngưỡng trên 11 đợt vẫn cao hơn ngân sách 5%. So sánh này minh họa tác động của việc cho phép tăng pod. Để đánh giá riêng C, cần so với agent cũng được phép tăng pod nhưng dùng mức phạt cố định.*
 
 ## Tự thử trên máy
+
+<details><summary>Chạy lại trên Kubernetes bằng Helm (nâng cao)</summary>
+
 
 Cần [Docker](https://www.docker.com/products/docker-desktop/) đang chạy, [k3d](https://k3d.io/), [kubectl](https://kubernetes.io/docs/tasks/tools/) và [Helm](https://helm.sh/docs/intro/install/). Demo có sẵn ứng dụng và bộ sinh tải. Helm tải trực tiếp từ Docker Hub, không cần clone repo hay có tài khoản cloud.
 
@@ -96,7 +97,9 @@ kubectl -n kuberl exec deploy/demo-runner -- python -u demo.py
 
 So sánh dòng `trained lambda`, số pod đề xuất và `SUMMARY` với bước 3. Hai mức phạt khác nhau vẫn có thể dẫn đến cùng quyết định. Một lượt chạy chưa cho biết phương pháp nào ít tốn công tinh chỉnh hơn.
 
-## Bên trong KubeRL
+
+
+### Bên trong bản Helm
 
 ![Runner phát tải qua Service và dùng chính sách Q-learning để thay đổi số pod qua Kubernetes API](architecture.png)
 
@@ -104,7 +107,7 @@ KubeRL học trước trên mô hình mô phỏng. Khi chạy thử, chính sác
 
 [Cấu hình và xử lý lỗi](DEMO.md) · [Mã nguồn](charts/kuberl/src) · [Lab FastAPI và Prometheus](experiments/fastapi/README.md)
 
-## Dọn dẹp
+### Dọn dẹp cụm thử nghiệm
 
 Chờ lượt chạy kết thúc, bấm Ctrl+C ở terminal theo dõi rồi gỡ ứng dụng.
 
@@ -117,3 +120,5 @@ Nếu cụm chỉ dùng cho demo và không còn dữ liệu cần giữ, xóa c
 ```sh
 k3d cluster delete kuberl-mvp
 ```
+
+</details>
