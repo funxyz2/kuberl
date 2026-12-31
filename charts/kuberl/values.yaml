@@ -1,4 +1,4 @@
-image: funxyz2/kuberl-demo:0.3.0
+image: funxyz2/kuberl-demo:0.3.1
 serviceMs: 50
 sloMs: 300
 budgetPercent: 5

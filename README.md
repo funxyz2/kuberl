@@ -2,9 +2,9 @@
 
 Khi lượng truy cập tăng, thêm pod có giúp khách bớt chờ? Khi tải giảm, có thể trả bớt tài nguyên không? Thử cùng một kịch bản với một pod cố định và với Policy do Q-learning tạo ra.
 
-**[Mở web mô phỏng](https://funxyz2.github.io/kuberl/)** · [Hướng dẫn từng bước](https://funxyz2.github.io/kuberl/#guide) · [Kiến trúc](https://funxyz2.github.io/kuberl/#architecture)
+**[Khám phá KubeRL](https://funxyz2.github.io/kuberl/)** · [Hướng dẫn từng bước](https://funxyz2.github.io/kuberl/#guide) · [Kiến trúc](https://funxyz2.github.io/kuberl/#architecture)
 
-## Thử ngay trong trình duyệt
+## [Thử ngay trong trình duyệt](https://funxyz2.github.io/kuberl/#lab)
 
 1. **Chọn workload.** Chọn Giỏ hàng. So sánh học từ đầu với học tiếp từ Q-table của dịch vụ mẫu.
 2. **Đặt mục tiêu.** Thử p95 tối đa 300 ms và cho phép 5% cửa sổ vượt ngưỡng. Xem Adaptive điều chỉnh λ so với Fixed.
@@ -23,7 +23,7 @@ k3d cluster create kuberl-mvp --no-lb --api-port 127.0.0.1:16552
 Kiểm tra `kubectl config current-context` hiển thị `k3d-kuberl-mvp`. Cài web kèm FastAPI, k6 và quyền scale riêng cho dịch vụ mẫu.
 
 ```sh
-helm upgrade --install demo oci://registry-1.docker.io/funxyz2/kuberl --version 0.3.0 -n kuberl --create-namespace --set mode=adaptive --wait
+helm upgrade --install demo oci://registry-1.docker.io/funxyz2/kuberl --version 0.3.1 -n kuberl --create-namespace --set mode=adaptive --wait
 ```
 
 Mở kết nối cục bộ và giữ cửa sổ này trong lúc dùng.

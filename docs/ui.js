@@ -6,44 +6,66 @@ const tones=['#7eb6ff','#ffad58','#5edbb0','#bf97ff']
 const local=['localhost','127.0.0.1'].includes(location.hostname)
 let route,live,session=0,timer,model,off,first,wasBusy,dirty
 const config=()=>({profile:$('profile')?.value??'log',slo:num('slo'),budget:num('budget'),weight:num('weight'),pods:live?num('pods'):4,policy:live?$('policy').value:'adaptive'})
+const flow=['home','architecture','guide','lab','live']
+const labels=['Trang chủ','Kiến trúc','Hướng dẫn','Mô phỏng','Cluster']
+function journey(){
+ const n=flow.indexOf(route)
+ if(n<0)return '<footer><a href="#live">← Quay lại Cluster</a></footer>'
+ return '<footer class="journey">'+(n?'<a href="#'+flow[n-1]+'">← '+labels[n-1]+'</a>':'<span>01 / 05</span>')+'<a class="cta" href="#'+flow[(n+1)%5]+'">'+(n===4?'Về trang chủ':'Tiếp theo · '+labels[n+1])+' →</a></footer>'
+}
 function openPage(){
  clearTimeout(timer);session++;model=null;first=true;wasBusy=false;dirty=false
- route=location.hash.slice(1)||'lab'
+ route=location.hash.slice(1)||'home'
+ if(!flow.includes(route)&&route!=='record')route='home'
+ document.title=(labels[flow.indexOf(route)]||'Log k3d')+' · KubeRL'
  live=route==='live'
  document.querySelectorAll('nav a:not(.brand)').forEach(a=>a.classList.toggle('active',a.hash==='#'+route))
  window.scrollTo(0,0)
- if(['guide','architecture'].includes(route)){
-  $('app').innerHTML=route==='guide'?guide:architecture
+ if(['home','guide','architecture'].includes(route)){
+  $('app').innerHTML=({home,guide,architecture})[route]+journey()
   document.querySelectorAll('.cmd button').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.previousSibling.textContent);b.textContent='Đã chép'}catch{b.textContent='Chọn lệnh để chép'}})
   return
  }
+ const preview=live&&!local
  const archive=route==='record'
  off=new Set(!live&&!archive?[3]:[])
- const controls=archive?'<section><h2>Log k3d · 0.2.0</h2><p>Hai lượt chạy tuần tự trên HTTP mẫu, trước phiên bản FastAPI và k6. Thay ngưỡng để đọc lại số đo.</p><a href="https://github.com/funxyz2/kuberl/blob/main/results/0.2.0-sequential.txt">Log gốc ↗</a></section>':
- '<section>'+step(1,live?'Chọn kịch bản':'Chọn workload')+
- (live?select('profile','Tải k6',[['rise','Tăng dần · 7 cửa sổ'],['burst','Đột biến · 6 cửa sổ'],['short','Nhanh · 4 cửa sổ']])+'<p id="service">FastAPI mẫu · mỗi cửa sổ phát tải 4 giây.</p>':
+ const controls=preview?'<section><h2>Kịch bản đã chạy</h2><p>FastAPI · 50 ms mỗi yêu cầu<br>6 → 26 → 26 → 6 RPS<br>Adaptive λ · tối đa 4 pod</p><p>Mục tiêu p95 là 300 ms. Mức cho phép 5% tương ứng 0 trong 4 cửa sổ.</p></section><section><h2>Tự chạy trên máy</h2><p>Cài bản Helm để mở khóa tùy chọn và nút sinh tải.</p><p><a href="#guide">Xem hướng dẫn cài đặt →</a></p></section>':archive?'<section><h2>Log k3d · 0.2.0</h2><p>Hai lượt chạy tuần tự trên HTTP mẫu, trước phiên bản FastAPI và k6. Thay ngưỡng để đọc lại số đo.</p><a href="https://github.com/funxyz2/kuberl/blob/main/results/0.2.0-sequential.txt">Log gốc ↗</a></section>':
+ '<section>'+step(1,live?'Chọn kịch bản':'Chọn dịch vụ')+
+ (live?select('profile','Tải k6',[['short','Nhanh · 4 cửa sổ'],['rise','Tăng dần · 7 cửa sổ'],['burst','Đột biến · 6 cửa sổ']])+'<p id="service">FastAPI mẫu · mỗi cửa sổ phát tải 4 giây.</p>':
  select('ms','Dịch vụ mô phỏng',[[60,'Giỏ hàng · 60 ms'],[40,'Tìm kiếm · 40 ms'],[70,'Thanh toán · 70 ms']])+
  select('profile','Lưu lượng',[['rise','Tăng dần'],['burst','Tăng đột biến'],['double','Hai lần cao điểm'],['log','Phát lại RPS từ log k3d']])+
- select('transfer','Khởi tạo Q-table',[[1,'Học tiếp từ API mẫu'],[0,'Học từ đầu']])+
+ select('transfer','Cách bắt đầu học',[[1,'Học tiếp từ API mẫu'],[0,'Học từ đầu']])+
  select('epochs','Lượt học trên dịch vụ mới',[20,60,200,500].map(n=>[n,n]),60)+
- '<p>Mô phỏng với MDP đặt trước. Mục tiêu sau này là để KubeRL tự chọn tham số MDP từ workload thật.</p>')+'</section>'
- $('app').innerHTML=`<div class="row hero"><div><h1>${live?'Thử tải trên Kubernetes':archive?'Xem lại số đo k3d':'So sánh Policy'}</h1><p>${live?'k6 chạy lần lượt trên một pod và trên dịch vụ do KubeRL điều khiển.':archive?'Dữ liệu đã lưu, không phát tải mới.':'Tìm cách giữ độ trễ trong giới hạn với ít pod hơn.'}</p></div>
+ '<p>Đây là mô phỏng với MDP đặt trước. Mục tiêu sau này là để KubeRL tự chọn tham số MDP từ workload thật.</p>')+'</section>'
+ $('app').innerHTML=`<div class="row hero"><div><h1>${live?(preview?'Kết quả thử tải trên k3d':'Thử tải trên Kubernetes'):archive?'Xem lại số đo k3d':'So sánh Policy'}</h1><p>${live?'k6 phát cùng một chuỗi tải hai lần. Lần đầu giữ một pod, lần sau để KubeRL điều chỉnh.':archive?'Dữ liệu đã lưu, không phát tải mới.':'Tìm cách giữ độ trễ trong giới hạn với ít pod hơn.'}</p></div>
  <div><a href="#guide">Hướng dẫn</a> &nbsp; <button id="reset">↻ Đặt lại</button></div></div>
- <div class="layout"><aside>${controls}<section>${archive?'<h2>Ngưỡng đánh giá</h2>':step(2,'Đặt mục tiêu')}
+ ${archive?'':live?
+ '<section class="brief"><b>05 / 05 · Kiểm chứng bằng số đo thật</b><p>'+(preview?'Bạn đang xem kết quả đã lưu của bài thử giỏ hàng. So hai lần đo ở 26 RPS. Khi pod thứ hai sẵn sàng, p95 giảm từ 1.334 ms xuống 119 ms. Muốn tự phát tải, hãy mở trang này trên máy đã cài Helm.':'Chọn Nhanh, giữ giới hạn 4 pod và Adaptive λ rồi bấm Sinh tải &amp; so sánh. Chờ cả hai lượt hoàn tất. Đối chiếu p95 ở hai lần đo 26 RPS. Cluster dùng FastAPI mẫu, không dùng lại Policy từ mô phỏng.')+'</p></section>':
+ '<section class="brief"><b>04 / 05 · Thử trước khi mở bán</b><p>Bắt đầu với Giỏ hàng và Tăng dần. Biểu đồ tự cập nhật, không cần cài đặt. Chọn 26 RPS ở bộ lọc để xem khi nào một pod không đủ. Sau đó bỏ lọc và tìm Policy đạt mục tiêu với ít pod-phút nhất.</p></section>'}
+ <div class="layout"><aside>${controls}<div ${preview?'hidden':''}><section>${archive?'<h2>Ngưỡng đánh giá</h2>':step(2,'Đặt mục tiêu')}
  <label>p95 tối đa <output id="v"></output><input id="slo" type="range" min="100" max="800" step="1" value="300"></label>
- ${select('budget','Tỷ lệ cửa sổ được vượt ngưỡng',[0,5,10,20].map(x=>[x,x+'%']),5)}
+ ${select('budget','Tỷ lệ cho phép vượt ngưỡng',[0,5,10,20].map(x=>[x,x+'%']),5)}
  ${live?select('pods','Giới hạn pod',[[4,4]])+select('policy','Policy so với baseline',[['adaptive','Adaptive λ'],['fixed','Fixed λ']]):''}
  <div id="fixedBox" ${archive?'hidden':''}>${select('weight','Fixed λ · hệ số phạt',[[.5,'0,5'],[1,'1'],[5,'5']],1)}</div>
  <p id="hint"></p></section>
  ${live?'<section><button class="primary" id="start" disabled>Sinh tải &amp; so sánh</button><p id="message"></p></section>':''}
- <p><a href="#record">Xem log k3d đã lưu →</a></p></aside>
+ <p><a href="#record">Log phiên bản cũ 0.2.0 →</a></p></div></aside>
  <article><section><div class="row">${step(3,'Đánh giá kết quả')}<span class="tag" id="badge">${live?'Đang kết nối…':archive?'Log k3d':'Mô phỏng'}</span></div>
  <progress id="progress" hidden></progress><div id="status" aria-live="polite"></div>
  <div id="cards"></div><div class="row"><h3>Hiệu năng theo thời gian</h3><select aria-label="Lọc RPS" id="filter"><option value="0">Tất cả mức tải</option></select></div>
  <div class="legend" id="legend"></div><div id="plots"></div><p id="tip"></p></section>
  <section><div class="row"><h2>So sánh với baseline</h2><button id="export" disabled>Tải CSV ↓</button></div>
  <div class="scroll"><table id="table"></table></div><p id="explain"></p><details><summary>Cách tính</summary><p id="limits"></p></details></section></article></div>
- <footer><a href="#architecture">Kiến trúc hệ thống →</a><a href="#guide">Cài đặt và sử dụng →</a></footer>`
+ ${journey()}`
+ if(preview){
+  $('reset').hidden=true
+  $('badge').textContent='Đã ghi · k3d 0.3.0'
+  model={rows:example.rows,names:['Baseline · 1 pod','KubeRL · Adaptive'],chosen:1,c:{...example.params,ms:example.delay},phase:'done'}
+  $('filter').onchange=draw
+  $('export').onclick=download
+  update()
+  return
+ }
  $('reset').onclick=openPage
  $('filter').onchange=draw
  $('export').onclick=download
@@ -145,7 +167,7 @@ function download(){
  const {rows,c,names}=model
  const lines=['policy,window,rps,pods,p95_ms,errors,dropped,requests,slo_ms,budget_percent,source,settings']
  rows.forEach((r,i)=>r.forEach((x,j)=>{
-  if(!num('filter')||x.rate===num('filter'))lines.push(['"'+names[i]+'"',j+1,x.rate,x.n,x.p,x.errors??'',x.dropped??'',x.requests??'',c.slo,c.budget,route,'"'+JSON.stringify(c).replaceAll('"','""')+'"'].join(','))
+  if(!num('filter')||x.rate===num('filter'))lines.push(['"'+names[i]+'"',j+1,x.rate,x.n,x.p,x.errors??'',x.dropped??'',x.requests??'',c.slo,c.budget,live&&!local?"recorded-k3d":route,'"'+JSON.stringify(c).replaceAll('"','""')+'"'].join(','))
  }))
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+lines.join('\n')],{type:'text/csv'}));a.download='kuberl-'+route+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)
 }
@@ -174,7 +196,7 @@ async function poll(id){
  if(session!==id)return
  if(first){
   $('pods').innerHTML=Array.from({length:s.max},(_,i)=>'<option>'+(i+1)+'</option>').join('')
-  const defaults=s.params||{slo:Math.min(800,Math.max(100,s.slo)),budget:s.budget,pods:s.max,policy:s.mode==='fixed'?'fixed':'adaptive',weight:s.fixed,profile:'rise'}
+  const defaults=s.params||{slo:Math.min(800,Math.max(100,s.slo)),budget:s.budget,pods:s.max,policy:s.mode==='fixed'?'fixed':'adaptive',weight:s.fixed,profile:'short'}
   for(const [k,v] of Object.entries(defaults)){
     if($(k).tagName==='SELECT'&&![...$(k).options].some(o=>o.value===String(v)))$(k).add(new Option(v+(k==='budget'?'%':''),v))
     $(k).value=v

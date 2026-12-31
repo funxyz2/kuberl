@@ -15,3 +15,10 @@ const log=fs.readFileSync('results/0.2.0-sequential.txt','utf8')
 const recorded=JSON.parse(fs.readFileSync('docs/record.js','utf8').split('=')[1])
 assert.deepEqual(recorded,log.split('mode=').slice(1).map(b=>[...b.matchAll(/^\s*(\d+)\s+([\d.]+)\s+(\d+)\s+(\d+) ->/gm)].map(([,r,p,e,n])=>({rate:+r,p:+p,errors:+e,n:+n}))))
 console.log('Policy checks and k3d record comparison passed')
+const pages=fs.readFileSync('docs/pages.js','utf8')
+const example=JSON.parse(pages.split('const example=')[1])
+assert.deepEqual(example,JSON.parse(fs.readFileSync('results/0.3.0-k6.json','utf8').replace(/^\uFEFF/,'')))
+const nav=fs.readFileSync('docs/index.html','utf8').split('</nav>')[0]
+assert.deepEqual([...nav.matchAll(/<a href="#(\w+)"/g)].map(m=>m[1]),['home','architecture','guide','lab','live'])
+const version=fs.readFileSync('charts/kuberl/Chart.yaml','utf8').match(/^version: (.+)$/m)[1]
+assert.ok(pages.includes('--version '+version+' '))
