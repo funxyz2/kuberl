@@ -1,0 +1,27 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  generateName: lab-k6-
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 3600
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      containers:
+        - name: load
+          image: grafana/k6:1.0.0
+          command: ["sh","-c"]
+          args:
+            - |
+              k6 run --quiet - <<'JS'
+              import http from 'k6/http';
+              export const options = {
+                noConnectionReuse: true,
+                scenarios: { lab: {executor:'constant-arrival-rate', rate:10,
+                  timeUnit:'1s', duration:'60s', preAllocatedVUs:4, maxVUs:10} },
+                thresholds: {http_req_failed:['rate==0'], dropped_iterations:['count==0']}
+              };
+              export default function () { http.get('http://kuberl-api/work',{timeout:'3s'}); }
+              JS
