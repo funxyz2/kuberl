@@ -87,7 +87,8 @@ def main():
         fcntl.flock(lock,fcntl.LOCK_EX | fcntl.LOCK_NB)
         weight,policy = train()
         print(f"mode={mode}  trained lambda={weight:.2f}  target={slo}ms  budget={budget:.1%}")
-        print("RPS   p95(ms)  errors   desired -> next    SLO")
+        print("RPS   p95(ms)  errors   desired -> proposal    SLO")
+        rounds = late = total_errors = 0
         initial = scale()
         if initial != 1:
             raise RuntimeError("Reset demo to 1 replica before starting")
@@ -95,12 +96,16 @@ def main():
             for r in (6,26,26,26,38,38,38,6,6,6,6):
                 n = scale()
                 p95,errors = measure(pool,r)
+                rounds += 1
+                late += int(p95 > slo)
+                total_errors += errors
                 new = n+policy[r,n]
                 print(f"{r:3}   {p95:7.1f}  {errors:6}   {n:7} -> {new}       "
                       + ("FAIL" if errors or p95>slo else "OK"))
                 if new != n and mode != "observe":
                     scale(new)
                     time.sleep(4)
+            print(f"SUMMARY {mode}: p95 > {slo}ms: {late}/{rounds} | errors: {total_errors}")
         finally:
             if mode != "observe":
                 scale(initial)

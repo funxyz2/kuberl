@@ -1,91 +1,94 @@
-# KubeRL · Co giãn pod bằng Q-learning trên Kubernetes
+# KubeRL · Khi lượng truy cập tăng, cần thêm bao nhiêu pod?
 
-Chạy thử trên k3d để quan sát số pod và độ trễ HTTP khi tải tăng rồi giảm. Ở lần chạy mẫu, tại **26 RPS**, sau khi tăng từ 1 lên 2 pod, p95 giảm từ **1.253,8 ms xuống 113,8–135,3 ms**.
+Khi cửa hàng mở đợt giảm giá, khách có thể phải chờ hơn một giây cho mỗi phản hồi. Thêm pod giúp chia tải, nhưng khi đợt cao điểm qua đi, bạn còn cần bao nhiêu pod?
 
-[Mã nguồn Helm chart](charts/kuberl) · [Cấu hình](demo-values.yaml) · [Log hai lượt đo](k3d-results.txt) · [Lab FastAPI, k6 và Prometheus](FASTAPI.md)
+**KubeRL cho bạn so sánh hai cách vận hành trên laptop.** Gửi cùng một đợt truy cập đến dịch vụ mẫu, lần đầu giữ một bản chạy (pod), lần sau để KubeRL tự tăng rồi giảm số pod. Bạn thấy ngay khách phải chờ bao lâu và có bao nhiêu yêu cầu thất bại.
 
-## Chuẩn bị
+| Khi chạy trên k3d | Giữ 1 pod | Cho KubeRL điều chỉnh |
+|---|---:|---:|
+| Độ trễ p95 khi có 26 yêu cầu/giây, sau khi tăng công suất | 1.243–1.247 ms | **114–135 ms** |
+| Yêu cầu lỗi trong cả lượt | 178 | **0** |
+| Đợt vượt 300 ms | 7/11 | **1/11** |
 
-Cần Docker chạy Linux containers, [k3d](https://k3d.io/), [kubectl](https://kubernetes.io/docs/tasks/tools/), [Helm](https://helm.sh/docs/intro/install/) và Internet để tải ảnh. Không cần cài Python hoặc Prometheus trên máy. Dùng cụm local riêng. Chế độ mặc định có quyền thay đổi số pod của **demo-api** trong namespace **kuberl**.
+*p95 bằng 135 ms nghĩa là 95% yêu cầu thành công nhận phản hồi trong 135 ms hoặc nhanh hơn. [Hai lượt đo mẫu](k3d-results.txt) chạy chồng thời gian trên một cụm. Kết quả tùy máy. Chưa có kết luận về chi phí hay ưu thế so với HPA.*
 
-Chọn **Code → Download ZIP** và mở terminal trong thư mục vừa giải nén, hoặc dùng Git.
+## Tự thử trên máy
+
+Cần [Docker](https://www.docker.com/products/docker-desktop/) đang chạy, [k3d](https://k3d.io/), [kubectl](https://kubernetes.io/docs/tasks/tools/) và [Helm](https://helm.sh/docs/intro/install/). Demo có sẵn ứng dụng và bộ sinh tải, không cần tài khoản cloud.
+
+Tải [ZIP của dự án](https://github.com/funxyz2/kuberl/archive/refs/heads/main.zip), giải nén và mở terminal trong thư mục chứa `charts`. Nếu dùng Git, chạy hai lệnh sau thay cho tải ZIP.
 
 ```sh
 git clone https://github.com/funxyz2/kuberl.git
 cd kuberl
 ```
 
-## 1. Cài lần đầu
+### 1 · Tạo cụm riêng
 
-    k3d cluster create kuberl-mvp --no-lb --api-port 127.0.0.1:16552
-    kubectl config current-context
+```sh
+k3d cluster create kuberl-mvp --no-lb --api-port 127.0.0.1:16552
+```
 
-Kiểm tra context là k3d-kuberl-mvp. Nếu máy đã có cụm này, kiểm tra đúng cụm trước khi dùng lại. Nếu cổng bận, chọn cổng trống khác.
+Nếu đã tạo cụm này, bỏ qua lệnh trên. Kiểm tra cả hai terminal đều hiện **k3d-kuberl-mvp** trước khi tiếp tục.
 
-    helm upgrade --install demo ./charts/kuberl -n kuberl --create-namespace -f demo-values.yaml --wait
+```sh
+kubectl config current-context
+```
 
-Nếu Kubernetes không kéo được ảnh, chạy hai lệnh sau rồi cài lại bằng lệnh trên.
+### 2 · Chạy đối chứng với một pod
 
-    docker pull python:3.12-slim
-    k3d image import python:3.12-slim -c kuberl-mvp
+Cài ở chế độ quan sát. KubeRL chỉ đề xuất số pod.
 
-## 2. Xem và chạy
+```sh
+helm upgrade --install demo ./charts/kuberl -n kuberl --create-namespace --set mode=observe --wait
+```
 
-Cửa sổ 1 theo dõi số pod sẵn sàng của ứng dụng.
+Ở **terminal 1**, theo dõi cột READY. Giữ cửa sổ này mở.
 
-    kubectl -n kuberl get deploy demo-api -w
+```sh
+kubectl -n kuberl get deploy demo-api -w
+```
 
-Cửa sổ 2 dùng cùng context k3d-kuberl-mvp. Từ thư mục repo, chạy trọn một lượt, thường khoảng 1–2 phút.
+Ở **terminal 2**, chạy lệnh sinh tải. Chờ khoảng 1–2 phút và ghi lại dòng `SUMMARY`.
 
-    kubectl -n kuberl exec deploy/demo-runner -- python -u demo.py
+```sh
+kubectl -n kuberl exec deploy/demo-runner -- python -u demo.py
+```
 
-Runner huấn luyện 500 lượt trước khi gửi HTTP thật đến Service. Mỗi dòng tương ứng 4 giây phát tải, sau đó chờ phản hồi. RPS là tốc độ gửi đặt trước. p95 tính trên yêu cầu thành công, errors đếm yêu cầu lỗi. FAIL nếu có lỗi hoặc p95 vượt sloMs. Cột desired -> next là số replica yêu cầu trước và sau đề xuất. Quan sát READY ở cửa sổ 1 để biết pod thực sự sẵn sàng. Sau mỗi lần đổi, runner chờ 4 giây, pod có thể chưa sẵn sàng trên máy chậm.
+### 3 · Bật KubeRL và chạy lại
 
-Với YAML mặc định, theo dõi tải 6 → 26 → 38 → 6 RPS. So sánh p95 ở cùng mức tải trước và sau khi có thêm pod. Khi kết thúc, runner yêu cầu trở về 1 pod. Đợi lệnh kết thúc trước khi đổi cấu hình. Nếu bị ngắt, kiểm tra tiến trình đã dừng và đặt lại bằng lệnh sau.
+Trong terminal 2, cho phép KubeRL điều chỉnh số pod của dịch vụ mẫu.
 
-    kubectl -n kuberl scale deploy/demo-api --replicas=1
+```sh
+helm upgrade demo ./charts/kuberl -n kuberl --set mode=adaptive --wait
+```
 
-### Đọc kết quả mẫu
+Phát lại đúng chuỗi tải **6 → 26 → 38 → 6 yêu cầu/giây**.
 
-| Tải đặt | Giữ 1 pod (observe) | Cho phép scale (adaptive) |
-|---|---|---|
-| 6 RPS đầu | 52,4 ms | 52,6 ms |
-| 26 RPS | 1.243,3–1.247,4 ms | 1.253,8 ms ở 1 pod, sau đó 113,8–135,3 ms ở 2 pod |
-| 38 RPS | 2.842,0–2.909,4 ms và 178 lỗi | 228,5 ms ở 2 pod, sau đó 119,9–124,0 ms ở 3 pod |
-| 6 RPS cuối | 1.789,9 ms rồi về khoảng 53 ms | 52,5–52,7 ms khi giảm từ 3 về 1 pod |
+```sh
+kubectl -n kuberl exec deploy/demo-runner -- python -u demo.py
+```
 
-Trong [log gốc](k3d-results.txt), 7/11 đợt ở chế độ observe và 1/11 đợt ở chế độ adaptive vượt ngưỡng 300 ms. Cả hai đều vượt ngân sách 5% nếu tính trên 11 đợt. Hai release được chạy chồng thời gian trên cùng cụm. Kết quả phụ thuộc máy, tốc độ khởi động pod và phân phối request. Hãy chạy lần lượt từng chế độ để so sánh trên máy của bạn.
+**Xem điều gì thay đổi?** Ở terminal 1, số pod sẵn sàng có thể tăng từ 1 lên 3 rồi về 1. Ở terminal 2, so sánh hai dòng `SUMMARY`. Số đợt vượt 300 ms và số lỗi càng thấp càng tốt. Đừng bỏ qua đợt đầu khi tải tăng, vì pod mới cần thời gian khởi động.
 
-## 3. Thử đối chứng và đổi YAML
+## Bên trong KubeRL
 
-Sửa một trường mỗi lần trong demo-values.yaml, áp dụng rồi chạy lại lệnh ở bước 2.
+![Runner phát tải qua Service và dùng chính sách Q-learning để thay đổi số pod qua Kubernetes API](architecture.png)
 
-    helm upgrade demo ./charts/kuberl -n kuberl -f demo-values.yaml --wait
+KubeRL học trước trên mô hình mô phỏng. Khi chạy thử, chính sách dùng mức tải do bộ sinh tải đặt và số pod yêu cầu để quyết định. Độ trễ đo từ HTTP thật dùng để đánh giá. Demo chưa tự theo dõi ứng dụng bên ngoài.
 
-- mode: observe giữ nguyên 1 pod. Cột next chỉ là đề xuất. So sánh với adaptive trên cùng chuỗi tải.
-- mode: fixed huấn luyện với fixedLambda không đổi. Dùng để kiểm tra riêng tác động của việc học λ.
-- maxPods: 2 giới hạn tài nguyên. Xem p95 ở 38 RPS.
-- serviceMs: 60 làm dịch vụ mẫu xử lý chậm hơn, tạo rollout thay pod API và runner. Để thấy tên pod thay đổi, dùng kubectl -n kuberl get pods -w trước khi upgrade.
-- sloMs và budgetPercent thay đổi ngưỡng và ngân sách trong huấn luyện, chỉ tạo lại runner. Chính sách có thể vẫn chọn cùng hành động.
+[Đổi cấu hình, thử λ cố định và xử lý lỗi](DEMO.md) · [Mã nguồn](charts/kuberl/src) · [Lab FastAPI và Prometheus](FASTAPI.md)
 
-Khôi phục mặc định của chart sau khi thử.
+## Dọn dẹp
 
-    helm upgrade demo ./charts/kuberl -n kuberl --reset-values --wait
+Chờ lượt chạy kết thúc, bấm Ctrl+C ở terminal theo dõi rồi gỡ ứng dụng.
 
-## 4. Phạm vi bằng chứng
+```sh
+helm uninstall demo -n kuberl
+```
 
-Đây là bản demo độc lập cho dịch vụ HTTP một luồng đi kèm. Runner dùng Q-learning dạng bảng với trạng thái (mức RPS phát, số replica yêu cầu), hành động −1, 0, +1. Mô hình hàng đợi xấp xỉ sinh độ trễ để học. Thưởng gồm chi phí pod, phạt vi phạm và 0,05 cho mỗi lần đổi replica. λ được cập nhật sau mỗi lượt học ở chế độ adaptive. Chính sách cố định khi chạy trên cụm. p95 thực chỉ dùng đánh giá, chưa phản hồi vào quá trình học. Không đọc Prometheus hoặc tự phát hiện tải bên ngoài. Các cửa sổ ngắn không đủ để kết luận đạt ngân sách 5% hay vượt HPA. Bản này khác mô phỏng HTML.
+Nếu cụm chỉ dùng cho demo và không còn dữ liệu cần giữ, xóa cả cụm để giải phóng tài nguyên.
 
-Runner chỉ được đọc và sửa scale của Deployment mẫu qua Role do chart cấp. Không chạy demo song song trên cùng release. Không dùng cho production.
-
-## 5. Nếu gặp lỗi
-
-- Nếu kubectl không kết nối, kiểm tra Docker, k3d cluster list và kubectl config current-context ở cả hai terminal. Với cụm đã tạo, dùng kubectl config use-context k3d-kuberl-mvp nếu context này có trong kubectl config get-contexts.
-- Nếu pod chưa Ready, chạy kubectl -n kuberl get pods và kubectl -n kuberl get events --sort-by=.metadata.creationTimestamp. Với ImagePullBackOff, xem cách nhập ảnh ở bước 1.
-- Nếu runner báo khóa đang bận, đợi lượt trước kết thúc. File demo.py ở thư mục gốc là chương trình của [lab FastAPI](FASTAPI.md). Lệnh kubectl exec ở bước 2 dùng [runner bên trong chart](charts/kuberl/src/demo.py).
-
-## 6. Gỡ
-
-    helm uninstall demo -n kuberl
-
-Nếu không còn cần cụm riêng và đã kiểm tra không có dữ liệu cần giữ, có thể xóa cả cụm bằng k3d cluster delete kuberl-mvp.
+```sh
+k3d cluster delete kuberl-mvp
+```
