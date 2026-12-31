@@ -17,9 +17,17 @@ assert.deepEqual(recorded,log.split('mode=').slice(1).map(b=>[...b.matchAll(/^\s
 console.log('Policy checks and k3d record comparison passed')
 const pages=fs.readFileSync('docs/pages.js','utf8')
 const example=JSON.parse(pages.split('const example=')[1])
-assert.deepEqual(example,JSON.parse(fs.readFileSync('results/0.3.0-k6.json','utf8').replace(/^\uFEFF/,'')))
+assert.deepEqual(example,JSON.parse(fs.readFileSync('results/0.3.3-k6.json','utf8').replace(/^\uFEFF/,'')))
 const nav=fs.readFileSync('docs/index.html','utf8').split('</nav>')[0]
 assert.deepEqual([...nav.matchAll(/<a href="#(\w+)"/g)].map(m=>m[1]),['home','architecture','guide','lab','live','faq','glossary'])
 const version=fs.readFileSync('charts/kuberl/Chart.yaml','utf8').match(/^version: (.+)$/m)[1]
 assert.ok(pages.includes('--version '+version+' '))
 
+
+const settings={ms:60,epochs:500,transfer:false,weight:1,slo:300,budget:.05}
+const violations=c=>Lab.run(c,rates).rows.slice(1,3).map(row=>Lab.stats(row,c.slo).late)
+assert.deepEqual(violations(settings),[11,1])
+assert.deepEqual(violations({...settings,weight:5}),[1,1])
+assert.equal(example.comparison,'fixed-adaptive')
+assert.deepEqual(example.rows.map(row=>Lab.stats(row,300).late),[1,2])
+assert.deepEqual(example.rows[0].map(x=>x.n),example.rows[1].map(x=>x.n))

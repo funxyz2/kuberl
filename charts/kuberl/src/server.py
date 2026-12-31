@@ -28,7 +28,7 @@ class Params(BaseModel):
     slo: int = Field(ge=100, le=800)
     budget: int = Field(ge=0, le=100)
     pods: int = Field(ge=1, le=demo.limit)
-    policy: Literal["adaptive","fixed"]
+    policy: Literal["adaptive"] = "adaptive"
     weight: float = Field(ge=0,le=20)
 
 def authorize(req):
@@ -67,11 +67,15 @@ def compare(params):
                 raise RuntimeError("Expected 1 replica")
             wait_ready(1)
             seq=profiles[params.profile]
-            weight,policy=demo.train(params.slo,params.budget/100,params.policy,
-                params.pods,tuple(sorted(set(seq))),params.weight)
-            update(weight=weight)
+            policies = [demo.train(params.slo, params.budget/100, mode,
+                         params.pods, tuple(sorted(set(seq))), params.weight)
+                        for mode in ("fixed", "adaptive")]
+            update(weight=policies[1][0], comparison="fixed-adaptive")
             try:
-                for branch in range(2):
+                for branch, (_, policy) in enumerate(policies):
+                    if branch and demo.scale()!=1:
+                        demo.scale(1)
+                        wait_ready(1)
                     for i,r in enumerate(seq):
                         if stop.is_set():
                             phase="stopped"
@@ -80,10 +84,10 @@ def compare(params):
                         wait_ready(n)
                         update(phase=["baseline","policy"][branch],index=i,rate=r,ready=n)
                         point=sample(r)
-                        new=n+policy[r,n] if branch else n
+                        new=n+policy[r,n] if i+1<len(seq) else n
                         with guard:
                             state["rows"][branch].append(dict(**point,rate=r,n=n,next=new))
-                        if branch and new!=n and not stop.is_set() and i+1<len(seq):
+                        if new!=n and not stop.is_set() and i+1<len(seq):
                             restore=True
                             demo.scale(new)
                 if stop.is_set():

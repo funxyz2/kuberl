@@ -7,7 +7,7 @@ Runner chỉ lắng nghe trên loopback của pod. Dùng port-forward cục bộ
 ## Cách so sánh
 
 - Chọn Nhanh để thử kết nối, Tăng dần để quan sát scale up và scale down, hoặc Đột biến để xem phản ứng khi tải tăng mạnh.
-- Mỗi lần bấm chạy tạo hai lượt tuần tự. Baseline giữ một pod. Lượt thứ hai dùng Adaptive hoặc Fixed. Muốn so sánh hai Policy, lưu CSV rồi đổi Policy, giữ các tham số còn lại.
+- Fixed λ chạy trước. Runner đưa dịch vụ về một pod rồi chạy Adaptive λ trên cùng chuỗi tải. Cả hai đều được scale. Đổi Fixed λ chỉ thay đổi cách huấn luyện nhóm đối chứng.
 - Runner học 500 lượt trên mô hình. RPS đặt trước và số replica yêu cầu là state. Action là tăng, giữ hoặc giảm một pod cho cửa sổ tiếp theo. Số liệu k6 không cập nhật Q-table trong lúc chạy.
 - Mỗi cửa sổ phát tải 4 giây, sau đó chờ phản hồi. Runner chờ pod Ready trước khi phát tải tiếp. Biểu đồ không tính thời gian đợi rollout. p95 HTTP gồm cả yêu cầu lỗi. Lượt k6 bỏ lỡ do thiếu VU được ghi riêng.
 - Chỉ giữ kết quả gần nhất trong bộ nhớ runner. Dừng có hiệu lực sau lần đo đang chạy. Khi kết thúc, runner cố gắng trả dịch vụ về một pod. Nếu bị ngắt, kiểm tra lại số pod trước khi chạy tiếp.

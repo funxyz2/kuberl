@@ -43,7 +43,7 @@ def train(slo=slo, budget=budget, mode=mode, limit=limit, rates=rates, weight0=N
                 reward = -n/limit - weight*(violation-budget) - .05*abs(a)
                 row[a] += .15*(reward+.9*max(q[r,n].values())-row[a])
         if mode != "fixed":
-            weight = min(20,max(.05,weight+.5*(bad/60-budget)))
+            weight = min(20,max(.05,weight+.5*(bad/(20*len(rates))-budget)))
     return weight,{k:max(v,key=v.get) for k,v in q.items()}
 
 def scale(n=None, ready=False):

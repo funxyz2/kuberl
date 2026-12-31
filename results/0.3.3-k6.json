@@ -1,0 +1,156 @@
+{
+  "phase": "done",
+  "busy": false,
+  "rows": [
+    [
+      {
+        "p": 53.33610725,
+        "errors": 0,
+        "dropped": 0,
+        "requests": 24,
+        "rate": 6,
+        "n": 1,
+        "next": 1
+      },
+      {
+        "p": 1331.35470715,
+        "errors": 0,
+        "dropped": 0,
+        "requests": 104,
+        "rate": 26,
+        "n": 1,
+        "next": 2
+      },
+      {
+        "p": 92.4473862,
+        "errors": 0,
+        "dropped": 0,
+        "requests": 105,
+        "rate": 26,
+        "n": 2,
+        "next": 2
+      },
+      {
+        "p": 180.901115,
+        "errors": 0,
+        "dropped": 0,
+        "requests": 153,
+        "rate": 38,
+        "n": 2,
+        "next": 3
+      },
+      {
+        "p": 128.07093285,
+        "errors": 0,
+        "dropped": 0,
+        "requests": 152,
+        "rate": 38,
+        "n": 3,
+        "next": 3
+      },
+      {
+        "p": 53.0280758,
+        "errors": 0,
+        "dropped": 0,
+        "requests": 25,
+        "rate": 6,
+        "n": 3,
+        "next": 2
+      },
+      {
+        "p": 53.6391584,
+        "errors": 0,
+        "dropped": 0,
+        "requests": 24,
+        "rate": 6,
+        "n": 2,
+        "next": 2
+      }
+    ],
+    [
+      {
+        "p": 53.32744345,
+        "errors": 0,
+        "dropped": 0,
+        "requests": 24,
+        "rate": 6,
+        "n": 1,
+        "next": 1
+      },
+      {
+        "p": 1364.6617666,
+        "errors": 0,
+        "dropped": 0,
+        "requests": 105,
+        "rate": 26,
+        "n": 1,
+        "next": 2
+      },
+      {
+        "p": 130.06640779999998,
+        "errors": 0,
+        "dropped": 0,
+        "requests": 104,
+        "rate": 26,
+        "n": 2,
+        "next": 2
+      },
+      {
+        "p": 504.99467400000003,
+        "errors": 0,
+        "dropped": 0,
+        "requests": 153,
+        "rate": 38,
+        "n": 2,
+        "next": 3
+      },
+      {
+        "p": 102.70658019999999,
+        "errors": 0,
+        "dropped": 0,
+        "requests": 153,
+        "rate": 38,
+        "n": 3,
+        "next": 3
+      },
+      {
+        "p": 52.8585536,
+        "errors": 0,
+        "dropped": 0,
+        "requests": 25,
+        "rate": 6,
+        "n": 3,
+        "next": 2
+      },
+      {
+        "p": 53.0332392,
+        "errors": 0,
+        "dropped": 0,
+        "requests": 25,
+        "rate": 6,
+        "n": 2,
+        "next": 2
+      }
+    ]
+  ],
+  "params": {
+    "profile": "rise",
+    "slo": 300,
+    "budget": 5,
+    "pods": 4,
+    "policy": "adaptive",
+    "weight": 1.0
+  },
+  "count": 7,
+  "weight": 0.2333333333333333,
+  "comparison": "fixed-adaptive",
+  "index": 6,
+  "rate": 6,
+  "ready": 2,
+  "mode": "adaptive",
+  "max": 4,
+  "delay": 50,
+  "slo": 300,
+  "budget": 5.0,
+  "fixed": 1
+}
