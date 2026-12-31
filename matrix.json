@@ -1,0 +1,189 @@
+{
+  "ready_seconds": {
+    "1->2": 3.28,
+    "2->3": 3.3,
+    "3->1": 0.23
+  },
+  "trials": [
+    {
+      "target": 10,
+      "job": "job.batch/matrix-xmwmh",
+      "k6": {
+        "requests": 401,
+        "failed": 0,
+        "dropped": 0,
+        "p95_ms": 7.595366
+      },
+      "state": {
+        "rps": 10.000800064005121,
+        "rps_trend": 8.640691255300425,
+        "cpu_utilization": 14.561164893191458,
+        "memory_utilization": 17.6361083984375,
+        "ready_replicas": 1,
+        "desired_replicas": 1,
+        "p95_latency": 9.684343434343434,
+        "error_rate": 0.0
+      }
+    },
+    {
+      "target": 40,
+      "job": "job.batch/matrix-xj29c",
+      "k6": {
+        "requests": 1601,
+        "failed": 0,
+        "dropped": 0,
+        "p95_ms": 7.452638
+      },
+      "state": {
+        "rps": 40.0,
+        "rps_trend": 29.280857531397487,
+        "cpu_utilization": 55.36000000000002,
+        "memory_utilization": 17.6361083984375,
+        "ready_replicas": 1,
+        "desired_replicas": 1,
+        "p95_latency": 9.674479166666666,
+        "error_rate": 0.0
+      }
+    },
+    {
+      "target": 80,
+      "job": "job.batch/matrix-6x98c",
+      "k6": {
+        "requests": 3185,
+        "failed": 0,
+        "dropped": 16,
+        "p95_ms": 242.9837457999999
+      },
+      "state": {
+        "rps": 79.56,
+        "rps_trend": 47.03739819185535,
+        "cpu_utilization": 99.92000000000007,
+        "memory_utilization": 18.156941731770836,
+        "ready_replicas": 1,
+        "desired_replicas": 1,
+        "p95_latency": 187.741116751269,
+        "error_rate": 0.0
+      }
+    },
+    {
+      "target": 10,
+      "job": "job.batch/matrix-h4qh7",
+      "k6": {
+        "requests": 401,
+        "failed": 0,
+        "dropped": 0,
+        "p95_ms": 7.660412
+      },
+      "state": {
+        "rps": 9.038975,
+        "rps_trend": -35.521025,
+        "cpu_utilization": 6.865999999999935,
+        "memory_utilization": 18.019866943359375,
+        "ready_replicas": 2,
+        "desired_replicas": 2,
+        "p95_latency": 9.65700915251922,
+        "error_rate": 0.0
+      }
+    },
+    {
+      "target": 40,
+      "job": "job.batch/matrix-rrvzv",
+      "k6": {
+        "requests": 1601,
+        "failed": 0,
+        "dropped": 0,
+        "p95_ms": 7.443471
+      },
+      "state": {
+        "rps": 40.04,
+        "rps_trend": 26.16055355571554,
+        "cpu_utilization": 28.16000000000003,
+        "memory_utilization": 18.032073974609375,
+        "ready_replicas": 2,
+        "desired_replicas": 2,
+        "p95_latency": 9.668132611637347,
+        "error_rate": 0.0
+      }
+    },
+    {
+      "target": 80,
+      "job": "job.batch/matrix-2hh7r",
+      "k6": {
+        "requests": 3201,
+        "failed": 0,
+        "dropped": 0,
+        "p95_ms": 7.318853
+      },
+      "state": {
+        "rps": 79.8,
+        "rps_trend": 40.2407567697292,
+        "cpu_utilization": 53.639999999999944,
+        "memory_utilization": 18.044281005859375,
+        "ready_replicas": 2,
+        "desired_replicas": 2,
+        "p95_latency": 9.624524714828896,
+        "error_rate": 0.0
+      }
+    },
+    {
+      "target": 10,
+      "job": "job.batch/matrix-cl8mf",
+      "k6": {
+        "requests": 400,
+        "failed": 0,
+        "dropped": 0,
+        "p95_ms": 7.8159901
+      },
+      "state": {
+        "rps": 9.96,
+        "rps_trend": -39.48210576846147,
+        "cpu_utilization": 5.146666666666683,
+        "memory_utilization": 18.011983235677086,
+        "ready_replicas": 3,
+        "desired_replicas": 3,
+        "p95_latency": 9.638081395348836,
+        "error_rate": 0.0
+      }
+    },
+    {
+      "target": 40,
+      "job": "job.batch/matrix-l9zg9",
+      "k6": {
+        "requests": 1601,
+        "failed": 0,
+        "dropped": 0,
+        "p95_ms": 7.416506
+      },
+      "state": {
+        "rps": 39.6,
+        "rps_trend": 28.64,
+        "cpu_utilization": 18.613333333333326,
+        "memory_utilization": 18.011983235677086,
+        "ready_replicas": 3,
+        "desired_replicas": 3,
+        "p95_latency": 9.692357512953368,
+        "error_rate": 0.0
+      }
+    },
+    {
+      "target": 80,
+      "job": "job.batch/matrix-66xs7",
+      "k6": {
+        "requests": 3201,
+        "failed": 0,
+        "dropped": 0,
+        "p95_ms": 7.406044
+      },
+      "state": {
+        "rps": 80.4,
+        "rps_trend": 44.16090232781378,
+        "cpu_utilization": 36.45333333333332,
+        "memory_utilization": 18.011983235677086,
+        "ready_replicas": 3,
+        "desired_replicas": 3,
+        "p95_latency": 9.644625176803393,
+        "error_rate": 0.0
+      }
+    }
+  ]
+}

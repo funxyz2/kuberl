@@ -2,7 +2,9 @@
 
 Môi trường Python cho thí nghiệm học tăng cường trên Kubernetes. Mỗi 30 giây, chương trình có thể thay đổi số replica của một Deployment và đo phản hồi bằng Prometheus.
 
-**Tiến độ 3.5** · Đã kiểm thử trên k3d với FastAPI và k6. Demo chạy chuỗi hành động định trước. Agent học chính sách và cơ chế tự điều chỉnh trọng số phạt theo SLO vẫn đang ở giai đoạn thiết kế.
+[Kết quả bước 3.6 • 9 cấu hình tải và replica](EXPERIMENTS.md)
+
+**Tiến độ 3.6** · Đã kiểm thử trên k3d với FastAPI và k6. Demo chạy chuỗi hành động định trước. Agent học chính sách và cơ chế tự điều chỉnh trọng số phạt theo SLO vẫn đang ở giai đoạn thiết kế.
 
 ## Kiến trúc
 
