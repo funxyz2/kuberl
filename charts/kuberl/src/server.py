@@ -1,4 +1,5 @@
 """Local demo control plane. Access only via kubectl port-forward."""
+import fcntl
 import json
 import os
 import subprocess
@@ -9,27 +10,24 @@ import uvicorn
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ConfigDict
-from typing import Literal
 import demo
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 guard = threading.Lock()
 stop = threading.Event()
-state = dict(phase="idle", rows=[[], []], busy=False)
-profiles = {
-    "rise": [6,26,26,38,38,6,6],
-    "burst": [6,38,38,38,6,6],
-    "short": [6,26,26,6]
-}
+def empty_rows():
+    return {method: [] for method in demo.METHODS}
+
+
+state = dict(phase="idle", rows=empty_rows(), busy=False)
+
 
 class Params(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    profile: Literal["rise","burst","short"]
-    slo: int = Field(ge=100, le=800)
+    slo: int = Field(gt=demo.delay, le=3000)
     budget: int = Field(ge=0, le=100)
-    pods: int = Field(ge=1, le=demo.limit)
-    policy: Literal["adaptive"] = "adaptive"
-    weight: float = Field(ge=0,le=20)
+    weight: float = Field(ge=0, le=20)
+
 
 def authorize(req):
     if (req.headers.get("x-kuberl") != "run" or
@@ -62,18 +60,16 @@ def compare(params):
     restore=False
     try:
         with open("/tmp/demo.lock","w") as lock:
-            demo.fcntl.flock(lock,demo.fcntl.LOCK_EX|demo.fcntl.LOCK_NB)
+            fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
             if demo.scale()!=1:
                 raise RuntimeError("Expected 1 replica")
             wait_ready(1)
-            seq=profiles[params.profile]
-            policies = [demo.train(params.slo, params.budget/100, mode,
-                         params.pods, tuple(sorted(set(seq))), params.weight)
-                        for mode in ("fixed", "adaptive")]
-            update(weight=policies[1][0], comparison="fixed-adaptive")
+            seq = demo.WINDOWS
+            training, policies = demo.experiment(params.slo, params.budget, demo.limit, params.weight)
+            update(training=training)
             try:
-                for branch, (_, policy) in enumerate(policies):
-                    if branch and demo.scale()!=1:
+                for method, policy in policies.items():
+                    if demo.scale() != 1:
                         demo.scale(1)
                         wait_ready(1)
                     for i,r in enumerate(seq):
@@ -82,11 +78,11 @@ def compare(params):
                             return
                         n=demo.scale()
                         wait_ready(n)
-                        update(phase=["baseline","policy"][branch],index=i,rate=r,ready=n)
+                        update(phase=method,index=i,rate=r,ready=n)
                         point=sample(r)
                         new=n+policy[r,n] if i+1<len(seq) else n
                         with guard:
-                            state["rows"][branch].append(dict(**point,rate=r,n=n,next=new))
+                            state["rows"][method].append(dict(**point,rate=r,n=n,next=new))
                         if new!=n and not stop.is_set() and i+1<len(seq):
                             restore=True
                             demo.scale(new)
@@ -120,8 +116,8 @@ def start(params:Params,request:Request):
             raise HTTPException(409)
         stop.clear()
         state.clear()
-        state.update(phase="init",busy=True,rows=[[],[]],params=params.model_dump(),
-                     count=len(profiles[params.profile]))
+        state.update(phase="init", busy=True, rows=empty_rows(),
+                     params={**params.model_dump(), "pods": demo.limit}, count=len(demo.WINDOWS))
     threading.Thread(target=compare,args=(params,),daemon=True).start()
     return {"ok":True}
 

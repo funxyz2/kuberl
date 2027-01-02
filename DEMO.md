@@ -1,23 +1,9 @@
-# Đo Policy trên cluster mẫu
+# Chạy phép thử reward trên k3d
 
-[Cài đặt](README.md#tự-thử-trên-máy) · [Hướng dẫn web](https://funxyz2.github.io/kuberl/#guide)
+[Cài Helm và mở web](README.md#cài-demo-trên-k3d) · [Thiết lập tái thực thi](REPRODUCE.md)
 
-Runner chỉ lắng nghe trên loopback của pod. Dùng port-forward cục bộ, không mở cổng ra Internet. Chart mặc định ở chế độ observe chỉ đọc. Hướng dẫn cài dùng mode=adaptive để cấp quyền thay đổi replica của FastAPI mẫu. Không dùng cho production.
+Chọn ngưỡng p95 và tỷ lệ cửa sổ được phép vượt. Bấm **Chạy đối chứng**, đợi cả ba lượt và tải JSON. Nút **Dừng lượt đo** có hiệu lực sau cửa sổ đang đo. Runner đưa dịch vụ mẫu về một pod khi kết thúc.
 
-## Cách so sánh
+Runner chỉ lắng nghe qua port-forward cục bộ. Chart mặc định ở chế độ quan sát. Cài với `--set mode=adaptive` để cho runner quyền thay đổi replica của chính dịch vụ mẫu.
 
-- Chọn Nhanh để thử kết nối, Tăng dần để quan sát scale up và scale down, hoặc Đột biến để xem phản ứng khi tải tăng mạnh.
-- Fixed λ chạy trước. Runner đưa dịch vụ về một pod rồi chạy Adaptive λ trên cùng chuỗi tải. Cả hai đều được scale. Đổi Fixed λ chỉ thay đổi cách huấn luyện nhóm đối chứng.
-- Runner học 500 lượt trên mô hình. RPS đặt trước và số replica yêu cầu là state. Action là tăng, giữ hoặc giảm một pod cho cửa sổ tiếp theo. Số liệu k6 không cập nhật Q-table trong lúc chạy.
-- Mỗi cửa sổ phát tải 4 giây, sau đó chờ phản hồi. Runner chờ pod Ready trước khi phát tải tiếp. Biểu đồ không tính thời gian đợi rollout. p95 HTTP gồm cả yêu cầu lỗi. Lượt k6 bỏ lỡ do thiếu VU được ghi riêng.
-- Chỉ giữ kết quả gần nhất trong bộ nhớ runner. Dừng có hiệu lực sau lần đo đang chạy. Khi kết thúc, runner cố gắng trả dịch vụ về một pod. Nếu bị ngắt, kiểm tra lại số pod trước khi chạy tiếp.
-
-## Khắc phục sự cố
-
-Kiểm tra `kubectl -n kuberl get pods` và `kubectl -n kuberl logs deploy/demo-runner`. Nếu cổng 8080 bận, đổi thành 8181:8080 rồi mở http://127.0.0.1:8181/#live. Khi nâng cấp, mở lại port-forward. Để gỡ, dừng lượt chạy, nhấn Ctrl+C rồi dùng `helm uninstall demo -n kuberl`.
-
-[Log 0.3.0](results/0.3.0-k6.json) là lượt kiểm tra FastAPI/k6. [Log 0.2.0](results/0.2.0-sequential.txt) và [0.1.0](results/0.1.0-overlapping.txt) dùng HTTP mẫu và bộ sinh tải Python cũ. Không gộp các kết quả.
-
-## Phát triển
-
-Từ thư mục gốc, chạy `docker build -f charts/kuberl/src/Dockerfile -t kuberl-local:dev .`. Khi đổi web hoặc Python, build lại image và dùng tag mới. Chart không tự lấy mã từ GitHub. Thử bằng `node tests/web.cjs`, `python -m unittest discover -s tests` và `helm lint charts/kuberl`.
+Nếu cổng bận, đổi thành `8181:8080` rồi mở [127.0.0.1:8181](http://127.0.0.1:8181/#live). Kiểm tra `kubectl -n kuberl get pods` và `kubectl -n kuberl logs deploy/demo-runner` nếu demo báo lỗi. Khi đã dừng lượt thử, dùng `helm uninstall demo -n kuberl` để gỡ.
